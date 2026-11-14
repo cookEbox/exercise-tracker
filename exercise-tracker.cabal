@@ -1,0 +1,17 @@
+cabal-version: 3.0
+name: exercise-tracker
+version: 0.1.0.0
+synopsis: First JavaScript Miso prototype for an exercise tracker
+build-type: Simple
+
+executable exercise-tracker
+  main-is: Main.hs
+  hs-source-dirs: app, src
+  other-modules: Counter
+  build-depends:
+      base >=4.18 && <5
+    , miso >=1.15 && <1.16
+  default-language: Haskell2010
+  ghc-options: -Wall
+  if arch(javascript)
+    ld-options: -sEXPORTED_RUNTIME_METHODS=HEAP8

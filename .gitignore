@@ -1,0 +1,10 @@
+dist-newstyle/
+public/
+*.hi
+*.o
+*.dyn_hi
+*.dyn_o
+.env
+.direnv/
+result
+result-*
