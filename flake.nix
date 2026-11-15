@@ -1,5 +1,5 @@
 {
-  description = "Exercise Tracker - Haskell/Miso JavaScript starter";
+  description = "Exercise Tracker - Miso/GHC JavaScript app";
 
   nixConfig = {
     extra-substituters = [ "https://haskell-miso-cachix.cachix.org" ];
@@ -11,8 +11,73 @@
   inputs.miso.url = "github:dmjio/miso";
 
   outputs = { self, miso }:
-    miso.inputs.flake-utils.lib.eachDefaultSystem (system: {
-      devShells.default = miso.devShells.${system}.ghcjs;
-      devShells.ghcjs = miso.devShells.${system}.ghcjs;
-    });
+    miso.inputs.flake-utils.lib.eachSystem [ "x86_64-linux" ] (system:
+      let
+        pkgs = import miso.inputs.nixpkgs {
+          inherit system;
+          overlays = [ miso.overlays.default ];
+        };
+
+        jsHaskell = pkgs.pkgsCross.ghcjs.haskell.packages.ghc9141;
+        jsExecutable = jsHaskell.callCabal2nix "exercise-tracker" ./. { };
+
+        website = pkgs.runCommand "exercise-tracker-website" { } ''
+          mkdir -p "$out"
+          cp -r ${./static}/. "$out/"
+          test -s "${jsExecutable}/bin/exercise-tracker.jsexe/all.js"
+          cp "${jsExecutable}/bin/exercise-tracker.jsexe/all.js" "$out/index.js"
+        '';
+
+        serve = pkgs.writeShellApplication {
+          name = "exercise-tracker-serve";
+          runtimeInputs = [ pkgs.http-server ];
+          text = ''
+            exec http-server "${website}" -a 127.0.0.1 -p 8080 -c-1
+          '';
+        };
+
+        developmentShell = pkgs.mkShell {
+          name = "exercise-tracker-js";
+          inputsFrom = [
+            miso.devShells.${system}.ghcjs
+            miso.devShells.${system}.hls
+          ];
+          packages = with pkgs; [
+            neovim
+            haskellPackages.hoogle
+            ripgrep
+            fd
+            pkg-config
+            lsof
+            cachix
+          ];
+        };
+      in {
+        devShells.default = developmentShell;
+        devShells.ghcjs = developmentShell;
+
+        # nix build                  -> result/{index.html,index.js}
+        # nix build .#js             -> raw GHC JavaScript executable
+        packages.default = website;
+        packages.site = website;
+        packages.js = jsExecutable;
+
+        # nix run                    -> http://127.0.0.1:8080/
+        # nix run .#serve            -> http://127.0.0.1:8080/
+        apps.default = {
+          type = "app";
+          program = "${serve}/bin/exercise-tracker-serve";
+          meta.description = "Serve Exercise Tracker locally";
+        };
+        apps.serve = self.apps.${system}.default;
+
+        # nix flake check            -> build and check generated assets
+        checks.site = pkgs.runCommand "exercise-tracker-site-check" { } ''
+          test -s "${website}/index.html"
+          test -s "${website}/index.js"
+          grep -q 'index.js' "${website}/index.html"
+          mkdir -p "$out"
+          touch "$out/passed"
+        '';
+      });
 }

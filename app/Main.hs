@@ -3,7 +3,7 @@
 module Main (main) where
 
 import Counter (Model (..), Action (..), initialModel, step)
-import Miso
+import qualified Miso as Miso
 import Miso.Lens (this, (%=))
 import qualified Miso.CSS as CSS
 import Miso.CSS (StyleSheet)
@@ -12,24 +12,24 @@ import qualified Miso.Html.Event as E
 import qualified Miso.Html.Property as P
 
 main :: IO ()
-main = startApp defaultEvents app
+main = Miso.startApp Miso.defaultEvents app
 
-app :: App Model Action
-app = (component initialModel update view)
-  { styles = [Sheet sheet]
+app :: Miso.App Model Action
+app = (Miso.component initialModel update view)
+  { Miso.styles = [Miso.Sheet sheet]
   }
 
 -- The only Miso-specific state update: use our pure transition function.
-update :: Action -> Effect () () Model Action
+update :: Action -> Miso.Effect () () Model Action
 update action = this %= step action
 
-view :: Model -> View () () Model Action
+view :: Model -> Miso.View () () Model Action
 view model = H.main_ [P.class_ "app"]
   [ H.h1_ [] ["Exercise Tracker"]
   , H.p_ [] ["Step 1: a local Haskell app compiled to JavaScript."]
   , H.div_ [P.class_ "counter"]
       [ H.button_ [E.onClick Decrement] ["-"]
-      , H.strong_ [] [text (ms model.count)]
+      , H.strong_ [] [Miso.text (Miso.ms model.count)]
       , H.button_ [E.onClick Increment] ["+"]
       ]
   , H.button_ [E.onClick Reset] ["Reset"]
@@ -41,8 +41,8 @@ sheet = CSS.sheet_
   [ CSS.selector_ "body"
       [ CSS.fontFamily "system-ui, sans-serif"
       , CSS.margin "0"
-      , CSS.backgroundColor "#f6f8f6"
-      , CSS.color "#1d2b20"
+      , CSS.backgroundColor (CSS.hex "#f6f8f6")
+      , CSS.color (CSS.hex "#1d2b20")
       ]
   , CSS.selector_ ".app"
       [ CSS.maxWidth "40rem"
