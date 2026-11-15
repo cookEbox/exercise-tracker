@@ -1,4 +1,3 @@
-{-# LANGUAGE OverloadedRecordDot #-}
 module Counter
   ( Model(..)
   , Action(..)
@@ -6,7 +5,6 @@ module Counter
   , step
   ) where
 
--- Domain state and transitions remain completely independent of Miso.
 data Model = Model
   { count :: Int
   } deriving (Eq, Show)
