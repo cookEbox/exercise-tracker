@@ -1,6 +1,7 @@
 module Main (main) where
 
 import Counter (Model (..), Action (..), initialModel, step)
+import General.Elements
 import qualified Miso as Miso
 import Miso.State (modify)
 import qualified Miso.CSS as CSS
@@ -11,24 +12,24 @@ import qualified Miso.Html.Property as P
 
 sheet :: StyleSheet
 sheet = CSS.sheet_
-  [ CSS.selector_ "body"
+  [ classRule BodyClass
       [ CSS.fontFamily "system-ui, sans-serif"
       , CSS.margin "0"
       , CSS.backgroundColor (CSS.hex "#f6f8f6")
       , CSS.color (CSS.hex "#1d2b20")
       ]
-  , CSS.selector_ ".app"
+  , classRule AppClass
       [ CSS.maxWidth "40rem"
       , CSS.margin "3rem auto"
       , CSS.padding "2rem"
       ]
-  , CSS.selector_ ".counter"
+  , classRule CounterClass
       [ CSS.display "flex"
       , CSS.alignItems "center"
       , CSS.gap "1.5rem"
       , CSS.margin "1.5rem 0"
       ]
-  , CSS.selector_ "button"
+  , classRule ButtonClass
       [ CSS.fontSize "1rem"
       , CSS.padding "0.6rem 1rem"
       , CSS.cursor "pointer"
@@ -37,14 +38,14 @@ sheet = CSS.sheet_
 
 view :: Model -> Miso.View () () Model Action
 view model = H.main_ [P.class_ "app"]
-  [ H.h1_ [] ["Exercise Tracker"]
-  , H.p_ [] ["Step 1: a local Haskell app compiled to JavaScript."]
-  , H.div_ [P.class_ "counter"]
-      [ H.button_ [E.onClick Decrement] ["-"]
-      , H.strong_ [] [Miso.text (Miso.ms model.count)]
-      , H.button_ [E.onClick Increment] ["+"]
+  [ el_ H1 ["Exercise Tracker"]
+  , el_ P ["Step 1: a local Haskell app compiled to JavaScript."]
+  , elClass_  DIV CounterClass
+      [ elAttr_ BUTTON [E.onClick Decrement] ["-"]
+      , el_ STRONG [Miso.text (Miso.ms model.count)]
+      , elAttr_ BUTTON [E.onClick Increment] ["+"]
       ]
-  , H.button_ [E.onClick Reset] ["Reset"]
+  , elAttr_ BUTTON [E.onClick Reset] ["Reset"]
   ]
 
 update :: Action -> Miso.Effect () () Model Action
