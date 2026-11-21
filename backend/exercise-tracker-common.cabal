@@ -1,0 +1,13 @@
+cabal-version: 3.0
+name: exercise-tracker-backend
+version: 0.1.0.0
+build-type: Simple
+
+executable exercise-tracker-backend
+  main-is: Main.hs
+  hs-source-dirs: app
+  build-depends:
+      base >=4.18 && <5
+    , exercise-tracker-common ==0.1.0.0
+  default-language: Haskell2010
+  ghc-options: -Wall

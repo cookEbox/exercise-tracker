@@ -1,4 +1,7 @@
-packages: .
+packages:
+  ./frontend
+  ./backend 
+  ./common
 
 -- Match the tagged Miso version used by the official sampler.
 source-repository-package

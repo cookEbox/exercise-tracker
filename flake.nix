@@ -19,11 +19,11 @@
         };
 
         jsHaskell = pkgs.pkgsCross.ghcjs.haskell.packages.ghc9141;
-        jsExecutable = jsHaskell.callCabal2nix "exercise-tracker" ./. { };
+        jsExecutable = jsHaskell.callCabal2nix "exercise-tracker" ./frontend { };
 
         website = pkgs.runCommand "exercise-tracker-website" { } ''
           mkdir -p "$out"
-          cp -r ${./static}/. "$out/"
+          cp -r ${./frontend/static}/. "$out/"
           test -s "${jsExecutable}/bin/exercise-tracker.jsexe/all.js"
           cp "${jsExecutable}/bin/exercise-tracker.jsexe/all.js" "$out/index.js"
         '';
@@ -33,6 +33,18 @@
           runtimeInputs = [ pkgs.http-server ];
           text = ''
             exec http-server "${website}" -a 127.0.0.1 -p 8080 -c-1
+          '';
+        };
+
+        watch = pkgs.writeShellApplication {
+          name = "exercise-tracker-watch";
+
+          runtimeInputs = [ pkgs.watchexec ];
+
+          text = ''
+            exec watchexec --restart \
+              --exts hs,cabal,nix,html \
+              -- nix run .#serve
           '';
         };
 
@@ -50,6 +62,7 @@
             pkg-config
             lsof
             cachix
+            watchexec
           ];
         };
       in {
@@ -64,12 +77,17 @@
 
         # nix run                    -> http://127.0.0.1:8080/
         # nix run .#serve            -> http://127.0.0.1:8080/
+        # nix run .#watch            -> http://127.0.0.1:8080/        -> auto reloads on save
         apps.default = {
           type = "app";
           program = "${serve}/bin/exercise-tracker-serve";
           meta.description = "Serve Exercise Tracker locally";
         };
         apps.serve = self.apps.${system}.default;
+        apps.watch = {
+          type = "app";
+          program = "${watch}/bin/exercise-tracker-watch";
+        };
 
         # nix flake check            -> build and check generated assets
         checks.site = pkgs.runCommand "exercise-tracker-site-check" { } ''
