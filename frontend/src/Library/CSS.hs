@@ -1,8 +1,14 @@
+{-# LANGUAGE TypeApplications #-}
+
 module Library.CSS
   ( module Miso.CSS
   , Display(..)
   , Alignment(..)
   , Cursor(..)
+  , PseudoClass(..)
+  , TextAlignment(..)
+  , BorderCollapse(..)
+  , LineStyle(..)
   , tagRule 
   , classRule
   , display
@@ -17,6 +23,18 @@ module Library.CSS
   , maxWidth 
   , marginAuto
   , styleSheet
+  , pseudoName 
+  , withPseudo
+  , (<:)
+  , classTagSelector
+  , selectorRule
+  , textAlign
+  , borderCollapse
+  , lineStyleName
+  , borderStyle
+  , outline
+  , tagSelector
+  , classSelector
   ) where
 
 import Miso.CSS hiding
@@ -28,9 +46,60 @@ import Miso.CSS hiding
   , margin
   , fontSize
   , maxWidth
+  , textAlign
+  , borderCollapse
+  , borderStyle
+  , outline
   )
 import Miso.CSS qualified as Base
 import Library.Elements (HtmlTag(..), CssClass(..))
+import Miso.Html.Property (size_)
+import Miso.String (MisoString, pack)
+import Miso (Attribute)
+
+newtype Selector = Selector MisoString deriving (Eq, Show)
+
+data PseudoClass
+  = Focus
+  | FocusVisible
+  | Hover
+  | Disabled
+  | Enabled
+  deriving (Eq, Show)
+
+pseudoName :: PseudoClass -> MisoString
+pseudoName Focus        = "focus"
+pseudoName FocusVisible = "focus-visible"
+pseudoName Hover        = "hover"
+pseudoName Disabled     = "disabled"
+pseudoName Enabled      = "enabled"
+
+infixl 7 <:
+
+(<:) :: Selector -> PseudoClass -> Selector
+(Selector name) <: pseudo =
+  Selector (name <> ":" <> pseudoName pseudo)
+
+withPseudo :: Selector -> PseudoClass -> Selector
+withPseudo (Selector name) pseudo =
+  Selector (name <> ":" <> pseudoName pseudo)
+
+tagSelector :: HtmlTag tag => tag -> Selector
+tagSelector = Selector . tagName
+
+classSelector :: CssClass cls => cls -> Selector
+classSelector = Selector . ("." <>) . className
+
+classTagSelector
+  :: (CssClass cls, HtmlTag tag)
+  => cls
+  -> tag
+  -> Selector
+classTagSelector cls tag = Selector 
+  ("." <> className cls <> " " <> tagName tag)
+
+selectorRule :: Selector -> [Style] -> Styles
+selectorRule (Selector name) = Base.selector_ name
 
 styleSheet :: [Styles] -> StyleSheet
 styleSheet = sheet_
@@ -55,6 +124,38 @@ display value = Base.display $ case value of
   Grid        -> "grid"
   None        -> "none"
 
+data BorderCollapse
+  = Collapse
+  | Separate
+  deriving (Eq, Show)
+
+borderCollapse :: BorderCollapse -> Style
+borderCollapse Collapse = Base.borderCollapse "collapse"
+borderCollapse Separate = Base.borderCollapse "separate"
+
+data LineStyle
+  = Solid
+  | Dashed
+  | Dotted
+  | DoubleLine
+  | NoLine
+  deriving (Eq, Show) 
+
+lineStyleName :: LineStyle -> MisoString
+lineStyleName Solid      = "solid"
+lineStyleName Dashed     = "dashed"
+lineStyleName Dotted     = "dotted"
+lineStyleName DoubleLine = "double"
+lineStyleName NoLine     = "none"
+
+borderStyle :: LineStyle -> Style
+borderStyle = Base.borderStyle . lineStyleName
+
+outline :: Int -> LineStyle -> Style
+outline pixels lineStyle =
+  Base.outline
+    (Base.px pixels <> " " <> lineStyleName lineStyle)
+
 -- Alignment
 
 data Alignment
@@ -72,6 +173,24 @@ alignItems value = Base.alignItems $ case value of
   Centre  -> "center"
   End     -> "flex-end"
   Stretch -> "stretch"
+
+data TextAlignment
+  = TextLeft
+  | TextRight
+  | TextCentre
+  | TextJustify
+  | TextStart
+  | TextEnd
+  deriving (Eq, Show)
+
+textAlign :: TextAlignment -> Style
+textAlign alignment = Base.textAlign $ case alignment of
+  TextLeft    -> "left"
+  TextRight   -> "right"
+  TextCentre  -> "center"
+  TextJustify -> "justify"
+  TextStart   -> "start"
+  TextEnd     -> "end"
 
 -- Spacing
 
@@ -114,9 +233,8 @@ cursor Pointer       = Base.cursor "pointer"
 cursor CursorDefault = Base.cursor "default"
 
 tagRule :: HtmlTag a => a -> [Style] -> Styles
-tagRule = selector_ . tagName
+tagRule = selectorRule . tagSelector
 
 classRule :: CssClass a => a -> [Style] -> Styles
-classRule = selector_ 
-          . ("." <>)
-          . className
+classRule = selectorRule . classSelector
+

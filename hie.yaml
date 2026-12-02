@@ -7,4 +7,4 @@ cradle:
     - path: "./common/src"
       component: "lib:exercise-tracker-common"
     - path: "./backend/app"
-      component: "exe:exercise-tracker"
+      component: "exe:exercise-tracker-backend"

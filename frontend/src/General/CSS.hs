@@ -5,19 +5,34 @@ module General.CSS
   ) where
 
 import Library.CSS
+import Library.CSS qualified as CSS
 import General.Elements
 
+type Colour = Color
+
 data Theme = Theme
-  { pageBackground :: Color
-  , textColour     :: Color
-  , accentColour   :: Color
+  { pageBackground       :: Colour
+  , textColour           :: Colour
+  , accentColour         :: Colour
+  , inputBackground      :: Colour
+  , inputBorder          :: Colour
+  , accentTextColour     :: Colour
+  , unsavedColour        :: Colour
+  , primaryHoverColour   :: Color
+  , secondaryHoverColour :: Color
   }
 
 defaultTheme :: Theme
 defaultTheme = Theme
-  { pageBackground = hex "f6f8f6"
-  , textColour     = hex "1d2b20"
-  , accentColour   = hex "386641"
+  { pageBackground       = hex "f6f8f6"
+  , textColour           = hex "1d2b20"
+  , accentColour         = hex "386641"
+  , inputBackground      = hex "ffffff"
+  , inputBorder          = hex "cdd6ce"
+  , accentTextColour     = hex "ffffff"
+  , unsavedColour        = hex "925b13"
+  , primaryHoverColour   = hex "2b5234"
+  , secondaryHoverColour = hex "e8efe8"
   }
 
 sheet :: Theme -> StyleSheet
@@ -35,16 +50,115 @@ sheet theme = sheet_
       , padding 2
       ]
 
-  , classRule CounterClass
-      [ display Flex
-      , alignItems Centre
-      , gap 1.5
-      , margin 1.5 0
-      ]
-
   , tagRule BUTTON
       [ fontSize 1
       , paddingXY 0.6 1
       , cursor Pointer
+      ]
+
+  , classRule DaysExerciseClass
+      [ borderCollapse Collapse
+      , margin 1 0
+      ]
+
+  , classRule SavedStatusClass
+      [ color theme.accentColour
+      ]
+
+  , classRule UnsavedStatusClass
+      [ color theme.unsavedColour
+      ]
+
+  , selectorRule (classTagSelector DaysExerciseClass TH)
+      [ textAlign TextLeft
+      , paddingXY 0.5 0.25
+      , color theme.accentColour
+      ]
+
+  , selectorRule (classTagSelector DaysExerciseClass TD)
+      [ paddingXY 0.25 0.25
+      ]
+
+  , selectorRule (classTagSelector DaysExerciseClass INPUT)
+      [ paddingXY 0.5 0.6
+      , fontSize 1
+      , backgroundColor theme.inputBackground
+      , color theme.textColour
+      , borderWidth (px 1)
+      , borderStyle Solid
+      , borderColor theme.inputBorder
+      , borderRadius (CSS.rem 0.3)
+      ]
+
+  , selectorRule (classTagSelector DaysExerciseClass INPUT <: Focus)
+      [ borderColor theme.accentColour
+      , outline 2 Solid
+      , outlineColor theme.accentColour
+      ]
+
+  , tagRule BUTTON
+      [ fontSize 1
+      , fontWeight "500"
+      , paddingXY 0.6 1.2
+      , cursor Pointer
+      , borderWidth (px 1)
+      , borderStyle Solid
+      , borderRadius (CSS.rem 0.3)
+      , backgroundColor theme.inputBackground
+      , borderColor theme.inputBorder
+      , color theme.textColour
+      ]
+
+  , classRule ButtonGroupClass
+      [ display Flex
+      , justifyContent "flex-end"
+      , gap 0.5
+      , margin 1 0
+      ]
+
+  , classRule PrimaryButtonClass
+      [ backgroundColor theme.accentColour
+      , borderColor theme.accentColour
+      , color theme.accentTextColour
+      ]
+
+  , classRule SecondaryButtonClass
+      [ color theme.accentColour
+      ]
+
+  , selectorRule (tagSelector BUTTON <: Disabled)
+      [ opacity 0.45
+      , cursor CursorDefault
+      ]
+
+  , selectorRule
+      (classSelector PrimaryButtonClass <: Enabled <: Hover)
+      [ backgroundColor theme.primaryHoverColour
+      ]
+
+  , selectorRule
+      (classSelector SecondaryButtonClass <: Enabled <: Hover)
+      [ backgroundColor theme.secondaryHoverColour
+      ]
+
+  , classRule SessionPanelClass
+      [ width "fit-content"
+      , margin 1.5 0
+      ]
+
+  , classRule SessionHeaderClass
+      [ display Flex
+      , alignItems Centre
+      , justifyContent "space-between"
+      , gap 1
+      ]
+
+  , selectorRule (classTagSelector SessionHeaderClass H2)
+      [ fontSize 1.25
+      , marginAll 0
+      ]
+
+  , selectorRule (classTagSelector SessionHeaderClass P)
+      [ marginAll 0
       ]
   ]
