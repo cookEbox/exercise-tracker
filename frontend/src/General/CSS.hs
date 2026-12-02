@@ -37,7 +37,8 @@ defaultTheme = Theme
 
 sheet :: Theme -> StyleSheet
 sheet theme = sheet_
-  [ tagRule BODY
+  [ -- Page layout
+    tagRule BODY
       [ fontFamily "system-ui, sans-serif"
       , marginAll 0
       , backgroundColor theme.pageBackground
@@ -50,25 +51,13 @@ sheet theme = sheet_
       , padding 2
       ]
 
-  , tagRule BUTTON
-      [ fontSize 1
-      , paddingXY 0.6 1
-      , cursor Pointer
-      ]
-
+    -- Session layout
   , classRule DaysExerciseClass
       [ borderCollapse Collapse
       , margin 1 0
       ]
 
-  , classRule SavedStatusClass
-      [ color theme.accentColour
-      ]
-
-  , classRule UnsavedStatusClass
-      [ color theme.unsavedColour
-      ]
-
+    -- Exercise table
   , selectorRule (classTagSelector DaysExerciseClass TH)
       [ textAlign TextLeft
       , paddingXY 0.5 0.25
@@ -79,6 +68,7 @@ sheet theme = sheet_
       [ paddingXY 0.25 0.25
       ]
 
+    -- Input fields
   , selectorRule (classTagSelector DaysExerciseClass INPUT)
       [ paddingXY 0.5 0.6
       , fontSize 1
@@ -96,6 +86,7 @@ sheet theme = sheet_
       , outlineColor theme.accentColour
       ]
 
+    -- Buttons
   , tagRule BUTTON
       [ fontSize 1
       , fontWeight "500"
@@ -141,6 +132,16 @@ sheet theme = sheet_
       [ backgroundColor theme.secondaryHoverColour
       ]
 
+    -- Status indicators
+  , classRule SavedStatusClass
+      [ color theme.accentColour
+      ]
+
+  , classRule UnsavedStatusClass
+      [ color theme.unsavedColour
+      ]
+
+    -- Session heading
   , classRule SessionPanelClass
       [ width "fit-content"
       , margin 1.5 0

@@ -7,12 +7,17 @@ build-type: Simple
 executable exercise-tracker
   main-is: Main.hs
   hs-source-dirs: app, src
-  other-modules: 
+  other-modules:
       Model
     , General.Elements
     , General.CSS
     , Library.Elements
+    , Library.Elements.Tags
+    , Library.Elements.Internal
+    , Library.Elements.Attributes
+    , Library.Elements.Unsafe
     , Library.CSS
+    , Library.CSS.Selectors
   build-depends:
       base >=4.18 && <5
     , containers

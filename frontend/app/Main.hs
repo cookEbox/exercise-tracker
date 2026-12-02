@@ -64,13 +64,7 @@ planner char model = elClass MAIN AppClass
                 else "✓ All changes saved"
               ]
           ]
-  -- , el P [Miso.text "What is in the table"]
-  -- , el P [shown $ getSession char model]
   , elClass TABLE DaysExerciseClass (sessionLayout nameAttrs)
-  -- , el P [Miso.text "workingCopy"]
-  -- , el P [shown model.workingCopy]
-  -- , el P [Miso.text "Saved Session"]
-  -- , el P [shown model.sessions]
   , elClass DIV ButtonGroupClass
     [ elClassAttr BUTTON SecondaryButtonClass
         [ onClick  $ CancelPlan char
@@ -110,4 +104,3 @@ app = (Miso.component initialModel update view)
 
 main :: IO ()
 main = Miso.startApp Miso.defaultEvents app
-
