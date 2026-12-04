@@ -1,109 +1,222 @@
-# Exercise Tracker — Step 1: Miso counter
+# Exercise Tracker
 
-A small counter written in Haskell, compiled to browser JavaScript using **GHC's integrated JavaScript backend**, and hosted locally. The counter's state transitions are pure Haskell; Miso handles UI events and rendering.
+Exercise Tracker is a Haskell web application for planning exercise sessions and, eventually, recording workouts and tracking progression.
 
-This iteration has **no backend, database, login, SSR, or deployment**. Its purpose is to establish a working JavaScript-targeted Haskell application and a reusable Nix/Cabal workflow.
+The application also serves as a practical environment for exploring an approach to web development in Haskell. The aim is to make use of Haskell's type system and functional programming techniques where they improve correctness, readability and maintainability, without making ordinary application development unnecessarily complicated.
 
-## Prerequisites
+Rather than designing an entire web framework upfront, reusable abstractions are being developed as the application presents a need for them.
 
-- Nix with the `nix-command` and `flakes` experimental features enabled.
-- direnv with nix-direnv already enabled in your shell (as in the KVMswitch project).
-- Linux x86_64 for this first flake, matching the KVMswitch development host.
-- Trust the Miso Cachix substituter/public key when Nix prompts, if you choose to use its binary cache. This is a supply-chain trust decision.
+## Current development
+
+Development is currently focused on the frontend, using [Miso](https://github.com/dmjio/miso) and GHC's JavaScript backend.
+
+The session planner currently supports:
+
+- Editing exercise names, sets, repetitions and intensity.
+- Maintaining a working copy of a session separately from its saved state.
+- Detecting unsaved changes, saving and cancelling edits.
+- Removing entirely empty exercise records when normalising a session.
+
+All application state is currently held in memory. Saving a session does not persist it across browser reloads. Sets, repetitions and intensity currently use basic integer parsing; more comprehensive validation, repetition ranges, decimal weights and weight units are planned. The session viewer is still a placeholder.
+
+## Frontend architecture
+
+The frontend follows Miso's model, view and update architecture. The application model and its state transitions are written in pure Haskell, with Miso handling browser events and rendering.
+
+The code is divided between application-specific functionality and reusable HTML and CSS abstractions.
+
+- `Model.hs` contains the application state, actions and pure state transitions.
+- `Main.hs` defines the application views and connects them to the model.
+- `General.*` contains application-specific elements, CSS classes, themes and styles.
+- `Library.*` contains reusable abstractions over Miso's HTML elements, attributes and CSS.
+
+### Typeclasses
+
+Typeclasses are used where we want to define common behaviour across different types without tying the implementation to a particular application.
+
+For example, the `CssClass` typeclass allows an application to define its own CSS classes as Haskell data types rather than using raw strings throughout its views:
+
+```haskell
+class CssClass a where
+  className :: a -> MisoString
+```
+
+An application can then provide its own instance of `CssClass`. The reusable element construction functions only need to know that the supplied type implements the typeclass:
+
+```haskell
+elClass
+  :: CssClass css
+  => Tag tag
+  -> css
+  -> [View context props model action]
+  -> View context props model action
+```
+
+The same CSS class type can be used when constructing elements and defining CSS selectors. This reduces the possibility of mismatched class names between HTML and CSS, whilst allowing each application to define its own classes.
+
+### GADTs and typed HTML attributes
+
+Generalised Algebraic Data Types (GADTs), together with `DataKinds`, are used to represent HTML tags. A simplified example of the tag definitions is:
+
+```haskell
+data TagName = InputTag | DivTag
+
+data Tag (tag :: TagName) where
+  INPUT :: Tag 'InputTag
+  DIV   :: Tag 'DivTag
+```
+
+Unlike an ordinary enumeration of HTML tags, each constructor carries a different type-level tag. This allows us to associate attributes with particular kinds of HTML element.
+
+The element construction function requires the tag and its attributes to agree on that type:
+
+```haskell
+elAttr
+  :: Tag tag
+  -> [Attribute tag model action]
+  -> [View context props model action]
+  -> View context props model action
+```
+
+For example, the `size` attribute is defined specifically for input elements:
+
+```haskell
+type InputAttribute model action =
+  Attribute 'InputTag model action
+
+size :: Int -> InputAttribute model action
+```
+
+Consequently, the following is valid:
+
+```haskell
+elAttr INPUT [size 5] []
+```
+
+Whereas the following is rejected at compile time:
+
+```haskell
+elAttr DIV [size 5] []
+```
+
+The intention is to catch incompatible combinations of HTML elements and attributes during compilation, rather than discovering them in the browser. Attributes that are shared between different kinds of element can also be expressed through typeclasses, as with the `CanDisable` constraint used for form controls.
+
+The library does not attempt to encode the entire HTML specification in the type system. It provides guarantees for the elements and attributes it currently models, with an explicit escape hatch for cases that are not yet covered.
+
+### Reusable library
+
+The `Library.*` modules currently live within the frontend package so that they can evolve alongside a real application.
+
+As development progresses and the interfaces become more established, the intention is to extract the reusable functionality into a standalone Haskell library. Exercise Tracker will then become one of the applications using that library.
+
+## Backend and common packages
+
+The repository contains separate frontend, backend and common Cabal packages. The backend and common packages are currently scaffolding; their implementation has not yet started.
+
+Some ideas for their future development include:
+
+- Using ordinary `IO` for backend operations, with explicit dependencies and straightforward control flow rather than introducing a large monad transformer stack by default.
+- Using `STM` where concurrent processes genuinely require coordination, rather than using it for all application state.
+- Exploring practical approaches to concurrent requests, batching and caching when the application presents a need for them.
+- Keeping application logic independent of a particular database or infrastructure provider. PostgreSQL may be used in production, whilst alternatives such as SQLite could be supported locally where appropriate.
+- Keeping logging and other shared services explicit, potentially introducing request-scoped service records as the backend grows.
+- Establishing authentication, authorisation and server-side validation independently of the frontend.
+- Using the common package for shared API contracts, request and response types, and domain types or pure validation logic where sharing is appropriate.
+
+These are development directions, not implemented features or final architectural decisions.
+
+## Project structure
+
+```text
+exercise-tracker/
+├── frontend/
+│   ├── app/Main.hs
+│   ├── src/
+│   │   ├── Model.hs
+│   │   ├── General/
+│   │   └── Library/
+│   ├── static/index.html
+│   └── exercise-tracker.cabal
+├── backend/
+│   ├── app/Main.hs
+│   └── exercise-tracker-backend.cabal
+├── common/
+│   ├── src/Common/API.hs
+│   └── exercise-tracker-common.cabal
+├── cabal.project
+├── flake.nix
+├── flake.lock
+├── hie.yaml
+└── .envrc
+```
 
 ## Development environment
 
-`.envrc` consists of exactly:
+The project uses Nix flakes to provide a reproducible development environment and build the frontend. The flake currently targets `x86_64-linux`.
 
-```sh
-use flake .
-```
+The development shell includes GHC's JavaScript toolchain, native Haskell tooling for editor support, Cabal, HLS, Neovim and other development utilities. Dependencies used by the Nix build are pinned through `flake.lock`.
 
-In the project directory, run once:
+Nix must have the `nix-command` and `flakes` experimental features enabled. With direnv configured, run the following from the repository root:
 
 ```sh
 direnv allow
 ```
 
-Moving into the directory will subsequently activate the default Nix development shell. It contains the Miso **GHC JavaScript** cross-compiler, matching native GHC/HLS for Neovim, Cabal, Hoogle, ghcid, ripgrep, fd, pkg-config, lsof, and Cachix.
-
-Check the environment:
+Alternatively, enter the development shell manually:
 
 ```sh
-command -v javascript-unknown-ghcjs-ghc
-command -v haskell-language-server-wrapper
-command -v nvim
+nix develop
 ```
 
-You can test the same shell without direnv using `nix develop`.
+The flake configures the Miso Cachix binary cache to help reduce build times. Accepting its substituter and public key is a supply-chain trust decision.
 
-## Build and run (no Makefile)
+### Building and running
 
-From the repository root:
+Build the frontend:
 
 ```sh
 nix build
+```
+
+The resulting website is available through `result/`, containing the HTML and compiled JavaScript.
+
+Run the local development server:
+
+```sh
 nix run .#serve
 ```
 
-Open **http://127.0.0.1:8080/** and test increment, decrement, and reset.
+Open <http://127.0.0.1:8080/> in a browser. The server binds to the local loopback interface.
 
-`nix build` produces a `result` symlink to an immutable Nix store directory containing:
-
-```text
-result/
-  index.html
-  index.js
-```
-
-`nix run .#serve` builds that same result if needed, then runs `http-server` bound to the loopback address. Stop it with Ctrl-C. The site is not exposed externally.
-
-Other commands:
+To rebuild and restart the server when relevant source files change:
 
 ```sh
-nix build .#js       # raw compiled Haskell JS output (.jsexe)
-nix build .#site     # same website as 'nix build'
-nix flake check      # build/check non-empty HTML and JS assets
-nix develop          # manual alternative to direnv
+nix run .#watch
 ```
 
-**Important:** The first `nix build` may take time while fetching or compiling the pinned GHC JS toolchain and dependencies. The Miso Cachix can reduce that cost. Subsequent builds reuse Nix's cache, but rebuilding with Nix for every source edit is less incremental than `cabal build`; we can introduce a fast local watch/dev loop after this basic setup works.
+Refresh the browser after a rebuild to load the updated application.
 
-## Haskell / Nix responsibilities
+Other useful commands:
 
-| File | Role |
-| --- | --- |
-| `src/Counter.hs` | Plain records, actions and pure `step` transition |
-| `app/Main.hs` | Miso adapter, counter view and CSS in Haskell |
-| `exercise-tracker.cabal` | Haskell executable and dependencies |
-| `cabal.project` | Optional direct Cabal development, pinned to the same Miso commit |
-| `flake.nix` and `flake.lock` | Pinned compiler, Nix package build, local server and checks |
-| `.envrc` | Loads `devShells.default` through direnv |
-| `static/index.html` | HTML shell; loads the generated JS |
+```sh
+nix build .#js       # Build the JavaScript executable directly
+nix flake check      # Check the generated website assets
+fix-whitespace       # Remove trailing whitespace from changed source files
+```
 
-The flake's `packages.default` uses Miso's **cross-compiled Haskell package set** and `callCabal2nix` to build the Cabal executable. This is an offline, Nix-managed build: it does **not** run `cabal update` or download source packages during the build. `cabal.project` is for direct Cabal work; Nix resolves the Miso dependency from its pinned package set instead.
+The `fix-whitespace` utility uses `trailing-whitespace-fixer` on changed Haskell, Nix and Cabal files. It may return a non-zero exit status when it makes corrections. Review the resulting diff before staging changes.
 
-To package the website, Nix copies the generated `exercise-tracker.jsexe/all.js` to `index.js` alongside the static files. We deliberately **do not minify** in Step 1. That removes the former `bunx swc` network dependency and keeps the build understandable. A pinned minifier can be introduced later if browser payload size is an issue.
+New source files need to be added to Git before they are visible to a normal Git-based Nix flake build. HLS provides useful editor feedback, but it does not replace building and testing the JavaScript application in a browser.
 
-The default shell includes a native HLS toolchain for editor integration, while browser builds use `javascript-unknown-ghcjs-ghc`. HLS checking cannot replace actually compiling/running the JavaScript target.
+## Development roadmap
 
-## Migrating from the previous starter
+The immediate goal is to complete the single-session planner before expanding the application:
 
-1. Replace `flake.nix` with the updated file, keeping your existing `flake.lock`.
-2. Keep `.envrc` as `use flake .` — nothing else is required.
-3. Update `cabal.project` to the pinned Miso revision in this project if using Cabal directly.
-4. Remove the old `Makefile`; its compilation, asset copying and local serving jobs are now Nix outputs.
-5. Run `direnv reload`, `nix build`, then `nix run .#serve`.
+1. Add numeric validation and appropriate error messages.
+2. Support decimal weights and kilogram/pound selection.
+3. Support repetition ranges and subsequently more complex repetition structures.
+4. Implement the session viewer and allow completed workout results to be recorded in memory.
+5. Extend the training model as required, including multiple sessions, progression and different training methods.
+6. Develop the backend and common packages, including persistent storage and authentication.
 
-**If these files are new/untracked in a Git flake, `git add` them before building.** Nix flakes based on Git normally only see Git-tracked files. You do not need to commit every change before building; a dirty-tree warning is normal.
-
-## Next milestones (not implemented)
-
-1. Evaluate NixOS-capable VPS/VPC providers and a CI/CD approach.
-2. Add authentication and user management.
-3. Build exercise programmes, sessions and progress tracking.
-4. Deploy and operate the application.
-
-## Verification status
-
-This is based on the pinned Miso 1.15.0.0 flake and nixpkgs GHC JavaScript package builder. The Nix build has **not** been executed here because Nix and GHC are unavailable in this environment. In particular, the assumed installed JS path (`bin/exercise-tracker.jsexe/all.js`) is based on nixpkgs' JS `jsexe` installation convention and should be verified by your first `nix build`. Do not treat the sample as production-verified until it compiles and the browser counter works.
+The reusable library will continue to develop alongside the application. Its extraction into a separate package will be considered once there is sufficient practical experience with its interfaces.
