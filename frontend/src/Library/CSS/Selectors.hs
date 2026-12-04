@@ -10,8 +10,8 @@ module Library.CSS.Selectors
   , classRule
   ) where
 
-import Miso.CSS (Style, Styles)
-import Miso.CSS qualified as Base
+import Miso.CSS    (Style, Styles)
+import Miso.CSS    qualified as Base
 import Miso.String (MisoString)
 
 import Library.Elements.Tags (HtmlTag(..), CssClass(..))

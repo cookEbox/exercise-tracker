@@ -46,6 +46,21 @@
               --exts hs,cabal,nix,html \
               -- nix run .#serve
           '';
+
+        };
+
+        fix-whitespace = pkgs.writeShellApplication {
+          name = "fix-whitespace";
+          runtimeInputs = with pkgs; [
+            git
+            findutils
+            python3Packages.pre-commit-hooks
+          ];
+          text = ''
+            git diff HEAD --name-only --diff-filter=ACMR -z \
+              -- '*.hs' '*.nix' '*.cabal' |
+              xargs -0 -r trailing-whitespace-fixer
+          '';
         };
 
         developmentShell = pkgs.mkShell {
@@ -63,6 +78,7 @@
             lsof
             cachix
             watchexec
+            fix-whitespace
           ];
         };
       in {

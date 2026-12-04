@@ -8,6 +8,9 @@ module Model
   , getSession
   , getExercise
   , getExerciseName
+  , getExerciseSets
+  , getExerciseReps
+  , getExerciseIntensity
   , hasUnsavedChanges
   , unsavedPlans
   ) where
@@ -17,6 +20,7 @@ import Data.List (dropWhileEnd)
 import Data.Map (Map)
 import Data.Map qualified as Map
 import Data.Time (UTCTime)
+import Text.Read (readMaybe)
 
 -- Application state and navigation types
 
@@ -28,10 +32,13 @@ data Model = Model
   } deriving (Eq, Show)
 
 data Action
-  = ChangePage Page
-  | SavePlan Char
-  | UpdateExerciseName Char Int String
-  | CancelPlan Char
+  = ChangePage              Page
+  | SavePlan                Char
+  | UpdateExerciseName      Char Int String
+  | UpdateExerciseSets      Char Int String
+  | UpdateExerciseReps      Char Int String
+  | UpdateExerciseIntensity Char Int String
+  | CancelPlan              Char
   deriving (Eq, Show)
 
 newtype Day = Day { day :: Int }
@@ -62,9 +69,10 @@ data Progression
 data Exercise = Exercise
   { name        :: String
   , sets        :: Maybe Int
-  , rep         :: Maybe Int
-  , reps        :: Maybe (Int, Int)
-  , intensity   :: Maybe Intensity
+  , reps        :: Maybe Int
+  -- , reps        :: Maybe (Int, Int)
+  -- , intensity   :: Maybe Intensity
+  , intensity   :: Maybe Int
   , progression :: Maybe Progression
   } deriving (Eq, Show)
 
@@ -86,7 +94,6 @@ emptyExercise :: Exercise
 emptyExercise = Exercise
   { name        = ""
   , sets        = Nothing
-  , rep         = Nothing
   , reps        = Nothing
   , intensity   = Nothing
   , progression = Nothing
@@ -115,7 +122,9 @@ normaliseExercise exercise = exercise
 
 normaliseSession :: Session -> Session
 normaliseSession session = session
-  { exercises = Map.map normaliseExercise session.exercises
+  { exercises =
+      Map.filter (/= emptyExercise)
+        (Map.map normaliseExercise session.exercises)
   }
 
 -- Model queries
@@ -135,11 +144,29 @@ getExercise :: Char -> Int -> Model -> Maybe Exercise
 getExercise char num model =
   Map.lookup num (getSession char model).exercises
 
+getExerciseField
+  :: Show a
+  => (Exercise -> Maybe a)
+  -> Char
+  -> Int
+  -> Model
+  -> String
+getExerciseField f char num model =
+  maybe "" show $ do
+    exercise <- getExercise char num model
+    f exercise
+
+getExerciseSets :: Char -> Int -> Model -> String
+getExerciseSets = getExerciseField sets
+
+getExerciseReps :: Char -> Int -> Model -> String
+getExerciseReps = getExerciseField reps
+
+getExerciseIntensity :: Char -> Int -> Model -> String
+getExerciseIntensity = getExerciseField intensity
+
 getExerciseName :: Char -> Int -> Model -> String
-getExerciseName char num model =
-  case getExercise char num model of
-    Nothing       -> ""
-    Just exercise -> exercise.name
+getExerciseName = getExerciseField (Just . name)
 
 -- Unsaved change detection
 
@@ -156,17 +183,42 @@ unsavedPlans model =
 
 -- Model updates and plan transitions
 
-updateExerciseName :: Char -> Int -> String -> Model -> Model
-updateExerciseName char num newName model = model
+updateExercise
+  :: (Exercise -> Exercise)
+  -> Char
+  -> Int
+  -> Model
+  -> Model
+updateExercise f char num model = model
   { workingCopy = Map.insert char updatedSession model.workingCopy
   }
   where
     session         = getSession char model
     exercise        = Map.findWithDefault emptyExercise num session.exercises
-    updatedExercise = exercise { name = newName }
+    updatedExercise = f exercise
     updatedSession  = session
       { exercises = Map.insert num updatedExercise session.exercises
       }
+
+updateExerciseName :: String -> Char -> Int -> Model -> Model
+updateExerciseName newName = updateExercise updateName
+  where
+    updateName exercise = exercise { name = newName}
+
+updateExerciseSets :: String -> Char -> Int -> Model -> Model
+updateExerciseSets newSets = updateExercise updateSets
+  where
+    updateSets exercise = exercise { sets = readMaybe newSets }
+
+updateExerciseReps :: String -> Char -> Int -> Model -> Model
+updateExerciseReps newReps = updateExercise updateReps
+  where
+    updateReps exercise = exercise { reps = readMaybe newReps }
+
+updateExerciseIntensity :: String -> Char -> Int -> Model -> Model
+updateExerciseIntensity newIntense = updateExercise updateIntense
+  where
+    updateIntense exercise = exercise { intensity = readMaybe newIntense }
 
 savePlan :: Char -> Model -> Model
 savePlan char model =
@@ -189,4 +241,10 @@ step (ChangePage page) model = model { currentView = page }
 step (SavePlan char) model = savePlan char model
 step (CancelPlan char) model = cancelPlan char model
 step (UpdateExerciseName char num newName) model =
-  updateExerciseName char num newName model
+  updateExerciseName newName char num model
+step (UpdateExerciseSets char num newSets) model =
+  updateExerciseSets newSets char num model
+step (UpdateExerciseReps char num newReps) model =
+  updateExerciseReps newReps char num model
+step (UpdateExerciseIntensity char num newIntense) model =
+  updateExerciseIntensity newIntense char num model

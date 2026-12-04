@@ -49,7 +49,7 @@ import Miso.Html.Element qualified as El
 import Miso.Html.Property qualified as P
 
 import Library.Elements.Attributes
-import Library.Elements.Internal (Attribute(..), InputAttribute, unwrapAttribute)
+import Library.Elements.Internal (Attribute(..), unwrapAttribute)
 import Library.Elements.Tags (Tag(..), HtmlTag(..), CssClass(..))
 
 elAttr

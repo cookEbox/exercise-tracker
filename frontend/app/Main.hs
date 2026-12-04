@@ -5,41 +5,45 @@ import General.CSS (sheet, defaultTheme)
 import qualified Miso
 import Model
 
+data ExerciseRowAttrs model action = ExerciseRowAttrs
+  { nameAttrs      :: [InputAttribute model action]
+  , setsAttrs      :: [InputAttribute model action]
+  , repsAttrs      :: [InputAttribute model action]
+  , intensityAttrs :: [InputAttribute model action]
+  }
+
 exerciseRow
   :: Int
-  -> [InputAttribute model action]
+  -> ExerciseRowAttrs model action
   -> Miso.View context props model action
-exerciseRow num nameAttrs = el TR 
-    [ el TD [elAttr INPUT (attrs 20 ++ nameAttrs) [] ] 
-    , el TD [elAttr INPUT (attrs 5)  [] ]
-    , el TD [elAttr INPUT (attrs 5)  [] ]
-    , el TD [elAttr INPUT (attrs 10) [] ]
+exerciseRow num rowAttrs = el TR
+    [ el TD [elAttr INPUT (attrs 20 ++ rowAttrs.nameAttrs)      [] ]
+    , el TD [elAttr INPUT (attrs 5  ++ rowAttrs.setsAttrs)      [] ]
+    , el TD [elAttr INPUT (attrs 5  ++ rowAttrs.repsAttrs)      [] ]
+    , el TD [elAttr INPUT (attrs 10 ++ rowAttrs.intensityAttrs) [] ]
     ]
-  where 
+  where
     attrs chars =
       [ inputType TextInput
       , ariaLabel ("Exercise" <> Miso.ms num <> "name")
       , size chars
-      ] 
+      ]
 
 sessionLayout
-  :: (Int -> [InputAttribute model action])
+  :: (Int -> ExerciseRowAttrs model action)
   -> [Miso.View context props model action]
-sessionLayout nameAttrs =
-  [ el THEAD 
-    [ el TR 
+sessionLayout rowAttrs =
+  [ el THEAD
+    [ el TR
       [ elAttr TH [scope ColumnScope] ["Exercise"]
       , elAttr TH [scope ColumnScope] ["Sets"]
       , elAttr TH [scope ColumnScope] ["Reps"]
       , elAttr TH [scope ColumnScope] ["Intensity"]
       ]
     ]
-  , el TBODY 
-    [ exerciseRow 1 (nameAttrs 1) 
-    , exerciseRow 2 (nameAttrs 2)
-    , exerciseRow 3 (nameAttrs 3)
-    , exerciseRow 4 (nameAttrs 4)
-    , exerciseRow 5 (nameAttrs 5)
+  , el TBODY
+    [ exerciseRow num (rowAttrs num)
+    | num <- [1..5]
     ]
   ]
 
@@ -48,8 +52,10 @@ viewer day _ = elClass MAIN AppClass
   [ el H1 ["Exercise Tracker"]
   , el P [txt $ "It is " <> show day.day <> " Yay!"]
   , elAttr BUTTON [onClick $ ChangePage (Planner 'A')] ["Planner"]
-  , elClass TABLE DaysExerciseClass (sessionLayout (const []))
+  , elClass TABLE DaysExerciseClass (sessionLayout $ emptyExerciseRowAttrs)
   ]
+  where
+    emptyExerciseRowAttrs = const $ ExerciseRowAttrs [] [] [] []
 
 planner :: Char -> Model -> Miso.View () () Model Action
 planner char model = elClass MAIN AppClass
@@ -64,7 +70,7 @@ planner char model = elClass MAIN AppClass
                 else "✓ All changes saved"
               ]
           ]
-  , elClass TABLE DaysExerciseClass (sessionLayout nameAttrs)
+  , elClass TABLE DaysExerciseClass (sessionLayout rowAttrs)
   , elClass DIV ButtonGroupClass
     [ elClassAttr BUTTON SecondaryButtonClass
         [ onClick  $ CancelPlan char
@@ -79,17 +85,31 @@ planner char model = elClass MAIN AppClass
     ]
   ]
   where
-    nameAttrs num =
-      [ value   $ getExerciseName char num model
-      , onInput $ UpdateExerciseName char num
-      ]
+    rowAttrs num = ExerciseRowAttrs
+      { nameAttrs =
+        [ value   $ getExerciseName char num model
+        , onInput $ UpdateExerciseName char num
+        ]
+      , setsAttrs =
+        [ value   $ getExerciseSets char num model
+        , onInput $ UpdateExerciseSets char num
+        ]
+      , repsAttrs =
+        [ value   $ getExerciseReps char num model
+        , onInput $ UpdateExerciseReps char num
+        ]
+      , intensityAttrs =
+        [ value   $ getExerciseIntensity char num model
+        , onInput $ UpdateExerciseIntensity char num
+        ]
+      }
     dirty = hasUnsavedChanges char model
     statusClass
       | dirty     = UnsavedStatusClass
       | otherwise = SavedStatusClass
 
 view :: Model -> Miso.View () () Model Action
-view model = case model.currentView of 
+view model = case model.currentView of
   Planner c -> planner c model
   Today     -> viewer model.today model
   Page d    -> viewer d model
