@@ -145,28 +145,28 @@ getExercise char num model =
   Map.lookup num (getSession char model).exercises
 
 getExerciseField
-  :: Show a
-  => (Exercise -> Maybe a)
+  :: (a -> String)
+  -> (Exercise -> Maybe a)
   -> Char
   -> Int
   -> Model
   -> String
-getExerciseField f char num model =
-  maybe "" show $ do
+getExerciseField render f char num model =
+  maybe "" render $ do
     exercise <- getExercise char num model
     f exercise
 
 getExerciseSets :: Char -> Int -> Model -> String
-getExerciseSets = getExerciseField sets
+getExerciseSets = getExerciseField show sets
 
 getExerciseReps :: Char -> Int -> Model -> String
-getExerciseReps = getExerciseField reps
+getExerciseReps = getExerciseField show reps
 
 getExerciseIntensity :: Char -> Int -> Model -> String
-getExerciseIntensity = getExerciseField intensity
+getExerciseIntensity = getExerciseField show intensity
 
 getExerciseName :: Char -> Int -> Model -> String
-getExerciseName = getExerciseField (Just . name)
+getExerciseName = getExerciseField id (Just . name)
 
 -- Unsaved change detection
 

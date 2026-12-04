@@ -57,9 +57,12 @@
             python3Packages.pre-commit-hooks
           ];
           text = ''
+            root=$(git rev-parse --show-toplevel)
+            cd "$root"
+
             git diff HEAD --name-only --diff-filter=ACMR -z \
               -- '*.hs' '*.nix' '*.cabal' |
-              xargs -0 -r trailing-whitespace-fixer
+              xargs -0 -r trailing-whitespace-fixer --
           '';
         };
 

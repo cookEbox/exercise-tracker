@@ -17,15 +17,15 @@ exerciseRow
   -> ExerciseRowAttrs model action
   -> Miso.View context props model action
 exerciseRow num rowAttrs = el TR
-    [ el TD [elAttr INPUT (attrs 20 ++ rowAttrs.nameAttrs)      [] ]
-    , el TD [elAttr INPUT (attrs 5  ++ rowAttrs.setsAttrs)      [] ]
-    , el TD [elAttr INPUT (attrs 5  ++ rowAttrs.repsAttrs)      [] ]
-    , el TD [elAttr INPUT (attrs 10 ++ rowAttrs.intensityAttrs) [] ]
+    [ el TD [elAttr INPUT (attrs "name"      20 ++ rowAttrs.nameAttrs)      [] ]
+    , el TD [elAttr INPUT (attrs "sets"      5  ++ rowAttrs.setsAttrs)      [] ]
+    , el TD [elAttr INPUT (attrs "reps"      5  ++ rowAttrs.repsAttrs)      [] ]
+    , el TD [elAttr INPUT (attrs "intensity" 10 ++ rowAttrs.intensityAttrs) [] ]
     ]
   where
-    attrs chars =
+    attrs field chars =
       [ inputType TextInput
-      , ariaLabel ("Exercise" <> Miso.ms num <> "name")
+      , ariaLabel ("Exercise" <> Miso.ms num <> " " <> field)
       , size chars
       ]
 
