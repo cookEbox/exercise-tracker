@@ -26,8 +26,8 @@ import Text.Read (readMaybe)
 
 data Model = Model
   { currentView :: Page
-  , sessions    :: Map Char Session
-  , workingCopy :: Map Char Session
+  , sessions    :: Map Char (Session Exercise)
+  , workingCopy :: Map Char (Session ExerciseDraft)
   , today       :: Day
   } deriving (Eq, Show)
 
@@ -72,20 +72,31 @@ data Exercise = Exercise
   , reps        :: Maybe Int
   -- , reps        :: Maybe (Int, Int)
   -- , intensity   :: Maybe Intensity
-  , intensity   :: Maybe Int
+  , intensity   :: Maybe Float
   , progression :: Maybe Progression
   } deriving (Eq, Show)
 
-newtype Session = Session
-  { exercises :: Map Int Exercise
+data ExerciseDraft = ExerciseDraft
+  { nameDraft      :: String
+  , setsDraft      :: String
+  , repsDraft      :: String
+  , intensityDraft :: String
   } deriving (Eq, Show)
 
+newtype Session exercise = Session
+  { exercises :: Map Int exercise
+  } deriving (Eq, Show)
+
+instance Functor Session where
+  fmap f (Session exercises) =
+    Session (Map.map f exercises)
+  
 -- Workout recording types
 
 data SessionRecord = SessionRecord Int UTCTime
   deriving (Eq, Show)
 
-data Workout = Workout SessionRecord Session
+data Workout exercise = Workout SessionRecord (Session exercise)
   deriving (Eq, Show)
 
 -- Initial and empty values
@@ -99,7 +110,15 @@ emptyExercise = Exercise
   , progression = Nothing
   }
 
-emptySession :: Session
+emptyExerciseDraft :: ExerciseDraft
+emptyExerciseDraft = ExerciseDraft
+  { nameDraft      = ""
+  , setsDraft      = ""
+  , repsDraft      = ""
+  , intensityDraft = ""
+  }
+
+emptySession :: Session exercise
 emptySession = Session Map.empty
 
 initialModel :: Model
@@ -120,60 +139,90 @@ normaliseExercise exercise = exercise
   { name = trimEnd exercise.name
   }
 
-normaliseSession :: Session -> Session
+normaliseSession :: Session Exercise -> Session Exercise
 normaliseSession session = session
   { exercises =
       Map.filter (/= emptyExercise)
         (Map.map normaliseExercise session.exercises)
   }
 
--- Model queries
+normaliseDraftSession
+  :: Session ExerciseDraft
+  -> Session ExerciseDraft
+normaliseDraftSession session = session
+  { exercises =
+      Map.filter (/= emptyExerciseDraft)
+        (Map.map normaliseDraft session.exercises)
+  }
+  where
+    normaliseDraft draft =
+      draft { nameDraft = trimEnd draft.nameDraft }
 
-getSavedSession :: Char -> Model -> Session
+-- Model queries
+parseExerciseDraft :: ExerciseDraft -> Exercise
+parseExerciseDraft draft = Exercise
+  { name        = draft.nameDraft
+  , sets        = readMaybe draft.setsDraft
+  , reps        = readMaybe draft.repsDraft
+  , intensity   = readMaybe draft.intensityDraft
+  , progression = Nothing
+  }
+
+renderExerciseDraft :: Exercise -> ExerciseDraft
+renderExerciseDraft exercise = ExerciseDraft
+  { nameDraft      = exercise.name
+  , setsDraft      = maybe "" show exercise.sets
+  , repsDraft      = maybe "" show exercise.reps
+  , intensityDraft = maybe "" show exercise.intensity
+  }
+
+parseSessionDraft :: Session ExerciseDraft -> Session Exercise
+parseSessionDraft = fmap parseExerciseDraft
+
+getSavedSession :: Char -> Model -> Session Exercise
 getSavedSession char model =
   Map.findWithDefault emptySession char model.sessions
 
-getSession :: Char -> Model -> Session
+getSession :: Char -> Model -> Session ExerciseDraft
 getSession char model =
   Map.findWithDefault
-    (getSavedSession char model)
+    (renderExerciseDraft <$> getSavedSession char model)
     char
     model.workingCopy
 
-getExercise :: Char -> Int -> Model -> Maybe Exercise
+getExercise :: Char -> Int -> Model -> Maybe ExerciseDraft
 getExercise char num model =
   Map.lookup num (getSession char model).exercises
 
 getExerciseField
-  :: (a -> String)
-  -> (Exercise -> Maybe a)
+  :: (ExerciseDraft -> String)
   -> Char
   -> Int
   -> Model
   -> String
-getExerciseField render f char num model =
-  maybe "" render $ do
-    exercise <- getExercise char num model
-    f exercise
+getExerciseField f char num model =
+  maybe "" f (getExercise char num model)
 
 getExerciseSets :: Char -> Int -> Model -> String
-getExerciseSets = getExerciseField show sets
+getExerciseSets = getExerciseField setsDraft
 
 getExerciseReps :: Char -> Int -> Model -> String
-getExerciseReps = getExerciseField show reps
+getExerciseReps = getExerciseField repsDraft
 
 getExerciseIntensity :: Char -> Int -> Model -> String
-getExerciseIntensity = getExerciseField show intensity
+getExerciseIntensity = getExerciseField intensityDraft
 
 getExerciseName :: Char -> Int -> Model -> String
-getExerciseName = getExerciseField id (Just . name)
+getExerciseName = getExerciseField nameDraft
 
 -- Unsaved change detection
 
 hasUnsavedChanges :: Char -> Model -> Bool
 hasUnsavedChanges char model =
-  normaliseSession (getSession char model)
-    /= normaliseSession (getSavedSession char model)
+  normaliseDraftSession (getSession char model)
+    /= normaliseDraftSession savedDraft
+  where 
+    savedDraft =  renderExerciseDraft <$> getSavedSession char model
 
 unsavedPlans :: Model -> [Char]
 unsavedPlans model =
@@ -183,51 +232,53 @@ unsavedPlans model =
 
 -- Model updates and plan transitions
 
-updateExercise
-  :: (Exercise -> Exercise)
+updateExerciseDraft
+  :: (ExerciseDraft -> ExerciseDraft)
   -> Char
   -> Int
   -> Model
   -> Model
-updateExercise f char num model = model
+updateExerciseDraft f char num model = model
   { workingCopy = Map.insert char updatedSession model.workingCopy
   }
   where
     session         = getSession char model
-    exercise        = Map.findWithDefault emptyExercise num session.exercises
+    exercise        = Map.findWithDefault emptyExerciseDraft num session.exercises
     updatedExercise = f exercise
     updatedSession  = session
       { exercises = Map.insert num updatedExercise session.exercises
       }
 
 updateExerciseName :: String -> Char -> Int -> Model -> Model
-updateExerciseName newName = updateExercise updateName
+updateExerciseName newName = updateExerciseDraft updateName
   where
-    updateName exercise = exercise { name = newName}
+    updateName exercise = exercise { nameDraft = newName }
 
 updateExerciseSets :: String -> Char -> Int -> Model -> Model
-updateExerciseSets newSets = updateExercise updateSets
+updateExerciseSets newSets = updateExerciseDraft updateSets
   where
-    updateSets exercise = exercise { sets = readMaybe newSets }
+    updateSets exercise = exercise { setsDraft = newSets }
 
 updateExerciseReps :: String -> Char -> Int -> Model -> Model
-updateExerciseReps newReps = updateExercise updateReps
+updateExerciseReps newReps = updateExerciseDraft updateReps
   where
-    updateReps exercise = exercise { reps = readMaybe newReps }
+    updateReps exercise = exercise { repsDraft = newReps }
 
 updateExerciseIntensity :: String -> Char -> Int -> Model -> Model
-updateExerciseIntensity newIntense = updateExercise updateIntense
+updateExerciseIntensity newIntense = updateExerciseDraft updateIntense
   where
-    updateIntense exercise = exercise { intensity = readMaybe newIntense }
+    updateIntense exercise = exercise { intensityDraft = newIntense }
 
 savePlan :: Char -> Model -> Model
 savePlan char model =
   case Map.lookup char model.workingCopy of
-    Nothing      -> model
-    Just session -> model
-      { sessions    = Map.insert char (normaliseSession session) model.sessions
+    Nothing           -> model
+    Just sessionDraft -> model
+      { sessions    = Map.insert char (newSession sessionDraft) model.sessions
       , workingCopy = Map.delete char model.workingCopy
       }
+      where 
+        newSession = normaliseSession . parseSessionDraft 
 
 cancelPlan :: Char -> Model -> Model
 cancelPlan char model = model
