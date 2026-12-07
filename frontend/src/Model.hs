@@ -3,6 +3,10 @@ module Model
   , Action(..)
   , Page(..)
   , Day(..)
+  , Transition(..)
+  , ApplicationEvent(..)
+  , ValidationError(..)
+  , ExerciseField(..)
   , initialModel
   , step
   , getSession
@@ -13,22 +17,26 @@ module Model
   , getExerciseIntensity
   , hasUnsavedChanges
   , unsavedPlans
+  , getValidationError
   ) where
 
 import Data.Char (isSpace)
+import Data.Bifunctor (first)
 import Data.List (dropWhileEnd)
 import Data.Map (Map)
 import Data.Map qualified as Map
 import Data.Time (UTCTime)
 import Text.Read (readMaybe)
+import Library.Logging
 
 -- Application state and navigation types
 
 data Model = Model
-  { currentView :: Page
-  , sessions    :: Map Char (Session Exercise)
-  , workingCopy :: Map Char (Session ExerciseDraft)
-  , today       :: Day
+  { currentView      :: Page
+  , sessions         :: Map Char (Session Exercise)
+  , workingCopy      :: Map Char (Session ExerciseDraft)
+  , validationErrors :: Map (Char, Int, ExerciseField) ValidationError
+  , today            :: Day
   } deriving (Eq, Show)
 
 data Action
@@ -39,6 +47,12 @@ data Action
   | UpdateExerciseReps      Char Int String
   | UpdateExerciseIntensity Char Int String
   | CancelPlan              Char
+  deriving (Eq, Show)
+
+data ValidationError
+  = InvalidNumber
+  | MustBePositive
+  | OutOfRange
   deriving (Eq, Show)
 
 newtype Day = Day { day :: Int }
@@ -83,6 +97,18 @@ data ExerciseDraft = ExerciseDraft
   , intensityDraft :: String
   } deriving (Eq, Show)
 
+data ExerciseField
+  = NameField
+  | SetsField
+  | RepsField
+  | IntensityField
+  deriving (Eq, Ord, Show)
+
+data ExerciseError = ExerciseError
+  { field  :: ExerciseField
+  , reason :: ValidationError
+  } deriving (Eq, Show)
+
 newtype Session exercise = Session
   { exercises :: Map Int exercise
   } deriving (Eq, Show)
@@ -90,7 +116,26 @@ newtype Session exercise = Session
 instance Functor Session where
   fmap f (Session exercises) =
     Session (Map.map f exercises)
-  
+
+data SessionError = SessionError
+  { sessionId     :: Char
+  , rowNumber     :: Int
+  , exerciseError :: ExerciseError
+  } deriving (Eq, Show)
+
+data ApplicationEvent
+  = SessionSaved LogLevel Char
+  | SessionSaveRejected LogLevel SessionError
+  deriving (Eq, Show)
+
+data Transition model event = Transition
+  { nextModel :: model
+  , events    :: [event]
+  }
+
+withoutEvents :: model -> Transition model event
+withoutEvents model = Transition model []
+
 -- Workout recording types
 
 data SessionRecord = SessionRecord Int UTCTime
@@ -126,8 +171,34 @@ initialModel = Model
   { currentView = Today
   , sessions    = Map.empty
   , workingCopy = Map.empty
+  , validationErrors = Map.empty
   , today       = Day 0
   }
+
+-- Parsing and Validation
+
+parseCount :: String -> Either ValidationError (Maybe Int)
+parseCount input
+  | all isSpace input = Right Nothing
+  | otherwise =
+      case readMaybe input of
+        Nothing -> Left InvalidNumber
+        Just n
+          | n <= 0                          -> Left MustBePositive
+          | n > toInteger (maxBound :: Int) -> Left OutOfRange
+          | otherwise                       -> Right . Just $ fromInteger n
+
+recordValidationError :: SessionError -> Model -> Model
+recordValidationError err model = model
+  { validationErrors =
+      Map.insert key err.exerciseError.reason model.validationErrors
+  }
+  where
+    key =
+      ( err.sessionId
+      , err.rowNumber
+      , err.exerciseError.field
+      )
 
 -- Normalisation
 
@@ -159,14 +230,21 @@ normaliseDraftSession session = session
       draft { nameDraft = trimEnd draft.nameDraft }
 
 -- Model queries
-parseExerciseDraft :: ExerciseDraft -> Exercise
-parseExerciseDraft draft = Exercise
-  { name        = draft.nameDraft
-  , sets        = readMaybe draft.setsDraft
-  , reps        = readMaybe draft.repsDraft
-  , intensity   = readMaybe draft.intensityDraft
-  , progression = Nothing
-  }
+
+parseExerciseDraft :: ExerciseDraft -> Either ExerciseError Exercise
+parseExerciseDraft draft = do
+  parsedSets <- first (ExerciseError SetsField) $
+    parseCount draft.setsDraft
+  parsedReps <- first (ExerciseError RepsField) $
+    parseCount draft.repsDraft
+
+  pure Exercise
+    { name        = draft.nameDraft
+    , sets        = parsedSets
+    , reps        = parsedReps
+    , intensity   = readMaybe draft.intensityDraft
+    , progression = Nothing
+    }
 
 renderExerciseDraft :: Exercise -> ExerciseDraft
 renderExerciseDraft exercise = ExerciseDraft
@@ -176,8 +254,11 @@ renderExerciseDraft exercise = ExerciseDraft
   , intensityDraft = maybe "" show exercise.intensity
   }
 
-parseSessionDraft :: Session ExerciseDraft -> Session Exercise
-parseSessionDraft = fmap parseExerciseDraft
+parseSessionDraft :: Char -> Session ExerciseDraft -> Either SessionError (Session Exercise)
+parseSessionDraft char session = Session <$> Map.traverseWithKey parseRow session.exercises
+  where
+    parseRow num draft =
+      first (SessionError char num) (parseExerciseDraft draft)
 
 getSavedSession :: Char -> Model -> Session Exercise
 getSavedSession char model =
@@ -221,7 +302,7 @@ hasUnsavedChanges :: Char -> Model -> Bool
 hasUnsavedChanges char model =
   normaliseDraftSession (getSession char model)
     /= normaliseDraftSession savedDraft
-  where 
+  where
     savedDraft =  renderExerciseDraft <$> getSavedSession char model
 
 unsavedPlans :: Model -> [Char]
@@ -255,13 +336,17 @@ updateExerciseName newName = updateExerciseDraft updateName
     updateName exercise = exercise { nameDraft = newName }
 
 updateExerciseSets :: String -> Char -> Int -> Model -> Model
-updateExerciseSets newSets = updateExerciseDraft updateSets
+updateExerciseSets newSets char num model =
+  refreshValidationError char num SetsField (parseCount newSets) updatedModel
   where
+    updatedModel = updateExerciseDraft updateSets char num model
     updateSets exercise = exercise { setsDraft = newSets }
 
 updateExerciseReps :: String -> Char -> Int -> Model -> Model
-updateExerciseReps newReps = updateExerciseDraft updateReps
+updateExerciseReps newReps char num model =
+  refreshValidationError char num RepsField (parseCount newReps) updatedModel
   where
+    updatedModel = updateExerciseDraft updateReps char num model
     updateReps exercise = exercise { repsDraft = newReps }
 
 updateExerciseIntensity :: String -> Char -> Int -> Model -> Model
@@ -269,16 +354,52 @@ updateExerciseIntensity newIntense = updateExerciseDraft updateIntense
   where
     updateIntense exercise = exercise { intensityDraft = newIntense }
 
-savePlan :: Char -> Model -> Model
+getValidationError
+  :: Char
+  -> Int
+  -> ExerciseField
+  -> Model
+  -> Maybe ValidationError
+getValidationError char num field model =
+  Map.lookup (char, num, field) model.validationErrors
+
+refreshValidationError
+  :: Char
+  -> Int
+  -> ExerciseField
+  -> Either ValidationError a
+  -> Model
+  -> Model
+refreshValidationError char num field result model = model
+  { validationErrors =
+      Map.update refresh key model.validationErrors
+  }
+  where
+    key = (char, num, field)
+    refresh _ = case result of
+      Left err -> Just err
+      Right _  -> Nothing
+
+savePlan :: Char -> Model -> Transition Model ApplicationEvent
 savePlan char model =
-  case Map.lookup char model.workingCopy of
-    Nothing           -> model
-    Just sessionDraft -> model
-      { sessions    = Map.insert char (newSession sessionDraft) model.sessions
+  maybe (Transition model []) saveDraft $
+    Map.lookup char model.workingCopy
+  where
+    saveDraft draft =
+      case parseSessionDraft char draft of
+        Left err ->
+          Transition
+            (recordValidationError err model)
+            [SessionSaveRejected Debug err]
+
+        Right session ->
+          Transition (commitSession session) [SessionSaved Info char]
+
+    commitSession session = model
+      { sessions = Map.insert char
+          (normaliseSession session) model.sessions
       , workingCopy = Map.delete char model.workingCopy
       }
-      where 
-        newSession = normaliseSession . parseSessionDraft 
 
 cancelPlan :: Char -> Model -> Model
 cancelPlan char model = model
@@ -287,15 +408,17 @@ cancelPlan char model = model
 
 -- Central model transition
 
-step :: Action -> Model -> Model
-step (ChangePage page) model = model { currentView = page }
+step :: Action -> Model -> Transition Model ApplicationEvent
 step (SavePlan char) model = savePlan char model
-step (CancelPlan char) model = cancelPlan char model
-step (UpdateExerciseName char num newName) model =
+step (ChangePage page) model = withoutEvents
+  model { currentView = page }
+step (CancelPlan char) model = withoutEvents $
+  cancelPlan char model
+step (UpdateExerciseName char num newName) model = withoutEvents $
   updateExerciseName newName char num model
-step (UpdateExerciseSets char num newSets) model =
+step (UpdateExerciseSets char num newSets) model = withoutEvents $
   updateExerciseSets newSets char num model
-step (UpdateExerciseReps char num newReps) model =
+step (UpdateExerciseReps char num newReps) model = withoutEvents $
   updateExerciseReps newReps char num model
-step (UpdateExerciseIntensity char num newIntense) model =
+step (UpdateExerciseIntensity char num newIntense) model = withoutEvents $
   updateExerciseIntensity newIntense char num model

@@ -18,8 +18,9 @@ data Theme = Theme
   , inputBorder          :: Colour
   , accentTextColour     :: Colour
   , unsavedColour        :: Colour
-  , primaryHoverColour   :: Color
-  , secondaryHoverColour :: Color
+  , primaryHoverColour   :: Colour
+  , secondaryHoverColour :: Colour
+  , errorColour          :: Colour
   }
 
 defaultTheme :: Theme
@@ -33,6 +34,7 @@ defaultTheme = Theme
   , unsavedColour        = hex "925b13"
   , primaryHoverColour   = hex "2b5234"
   , secondaryHoverColour = hex "e8efe8"
+  , errorColour          = hex "b91c1c"
   }
 
 sheet :: Theme -> StyleSheet
@@ -66,6 +68,7 @@ sheet theme = sheet_
 
   , selectorRule (classTagSelector DaysExerciseClass TD)
       [ paddingXY 0.25 0.25
+      , verticalAlign "top"
       ]
 
     -- Input fields
@@ -161,5 +164,11 @@ sheet theme = sheet_
 
   , selectorRule (classTagSelector SessionHeaderClass P)
       [ marginAll 0
+      ]
+  , classRule ValidationErrorClass
+      [ color theme.errorColour
+      , fontSize 0.75
+      , margin 0.25 0
+      , maxWidth 8
       ]
   ]

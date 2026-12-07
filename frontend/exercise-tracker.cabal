@@ -9,15 +9,16 @@ executable exercise-tracker
   hs-source-dirs: app, src
   other-modules:
       Model
-    , General.Elements
-    , General.CSS
-    , Library.Elements
-    , Library.Elements.Tags
-    , Library.Elements.Internal
-    , Library.Elements.Attributes
-    , Library.Elements.Unsafe
     , Library.CSS
     , Library.CSS.Selectors
+    , Library.Elements
+    , Library.Elements.Attributes
+    , Library.Elements.Internal
+    , Library.Elements.Tags
+    , Library.Elements.Unsafe
+    , Library.Logging
+    , General.CSS
+    , General.Elements
   build-depends:
       base >=4.18 && <5
     , containers
