@@ -1,4 +1,3 @@
-{-# LANGUAGE InstanceSigs #-}
 module General.Elements
   ( module Library.Elements
   , ExerciseClass(..)
@@ -6,7 +5,6 @@ module General.Elements
   where
 
 import Library.Elements
-import Miso.String qualified as Miso
 
 data ExerciseClass
   = AppClass
@@ -22,7 +20,6 @@ data ExerciseClass
   deriving (Eq, Show)
 
 instance CssClass ExerciseClass where
-  className :: ExerciseClass -> Miso.MisoString
   className AppClass             = "app"
   className DaysExerciseClass    = "days-exercise-class"
   className ButtonGroupClass     = "button-group"

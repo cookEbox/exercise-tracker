@@ -9,6 +9,13 @@ executable exercise-tracker
   hs-source-dirs: app, src
   other-modules:
       Model
+    , Model.Types
+    , Model.Validation
+    , Model.Draft
+    , Model.Queries
+    , Model.Transitions
+    , Update
+    , View
     , Library.CSS
     , Library.CSS.Selectors
     , Library.Elements
@@ -17,6 +24,9 @@ executable exercise-tracker
     , Library.Elements.Tags
     , Library.Elements.Unsafe
     , Library.Logging
+    , Library.Logging.Console
+    , Library.Transition
+    , Logging.Events
     , General.CSS
     , General.Elements
   build-depends:

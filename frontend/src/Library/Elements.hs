@@ -2,41 +2,32 @@ module Library.Elements
   ( -- * HTML tags
     Tag(..)
   , HtmlTag(..)
-
     -- * CSS classes
   , CssClass(..)
-
     -- * Element construction
   , el
   , elAttr
   , elClass
   , elClassAttr
-
     -- * Text rendering
   , txt
   , shown
-
     -- * Attribute types
   , Attribute
   , InputAttribute
-
     -- * Table headers
   , Scope(..)
   , scope
-
     -- * Input attributes
   , InputType(..)
   , inputType
   , size
   , value
-
     -- * Form controls
   , CanDisable
   , disabled
-
     -- * Accessibility
   , ariaLabel
-
     -- * Events
   , onInput
   , onClick

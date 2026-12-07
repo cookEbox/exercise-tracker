@@ -6,24 +6,19 @@ module Library.Elements.Attributes
   ( -- * Attribute types
     Attribute
   , InputAttribute
-
     -- * Table headers
   , Scope(..)
   , scope
-
     -- * Inputs
   , InputType(..)
   , inputType
   , size
   , value
-
     -- * Form controls
   , CanDisable
   , disabled
-
     -- * Accessibility
   , ariaLabel
-
     -- * Events
   , onInput
   , onClick
