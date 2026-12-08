@@ -16,6 +16,8 @@ module Model
   , getExerciseReps
   , getExerciseIntensity
   , hasUnsavedChanges
+  , hasWorkingCopy
+  , getExerciseRows
   , unsavedPlans
   , getValidationError
   ) where

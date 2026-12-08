@@ -37,9 +37,10 @@ exerciseRow num rowAttrs =
       in el TD ([inputView] <> errors)
 
 sessionLayout
-  :: (Int -> ExerciseRowAttrs model action)
+  :: [Int]
+  -> (Int -> ExerciseRowAttrs model action)
   -> [Miso.View context props model action]
-sessionLayout rowAttrs =
+sessionLayout rows rowAttrs =
   [ el THEAD
     [ el TR
       [ elAttr TH [scope ColumnScope] ["Exercise"]
@@ -50,7 +51,7 @@ sessionLayout rowAttrs =
     ]
   , el TBODY
     [ exerciseRow num (rowAttrs num)
-    | num <- [1..5]
+    | num <- rows
     ]
   ]
 
@@ -59,12 +60,12 @@ viewer day _ = elClass MAIN AppClass
   [ el H1 ["Exercise Tracker"]
   , el P [txt $ "It is " <> show day.day <> " Yay!"]
   , elAttr BUTTON [onClick $ ChangePage (Planner 'A')] ["Planner"]
-  , elClass TABLE DaysExerciseClass (sessionLayout $ emptyExerciseRowAttrs)
+  , elClass TABLE DaysExerciseClass (sessionLayout [] emptyExerciseRowAttrs)
   ]
   where
-    emptyExerciseRowAttrs 
-      = const 
-      . ExerciseRowAttrs [] [] [] [] 
+    emptyExerciseRowAttrs
+      = const
+      . ExerciseRowAttrs [] [] [] []
       $ const Nothing
 
 planner :: Char -> Model -> Miso.View () () Model Action
@@ -80,7 +81,10 @@ planner char model = elClass MAIN AppClass
                 else "✓ All changes saved"
               ]
           ]
-  , elClass TABLE DaysExerciseClass (sessionLayout rowAttrs)
+  , elClass TABLE DaysExerciseClass
+    ( sessionLayout (getExerciseRows char model) rowAttrs )
+  , elClassAttr BUTTON AddExerciseButtonClass
+    [ onClick $ AddExercise char ] ["+ add exercise"]
   , elClass DIV ButtonGroupClass
     [ elClassAttr BUTTON SecondaryButtonClass
         [ onClick  $ CancelPlan char
@@ -115,7 +119,7 @@ planner char model = elClass MAIN AppClass
       , fieldError = \field ->
           validationMessage <$> getValidationError char num field model
       }
-    dirty = hasUnsavedChanges char model
+    dirty = hasUnsavedChanges char model || hasWorkingCopy char model
     statusClass
       | dirty     = UnsavedStatusClass
       | otherwise = SavedStatusClass

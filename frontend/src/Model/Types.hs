@@ -19,6 +19,7 @@ module Model.Types
   , emptyExerciseDraft
   , emptySession
   , initialModel
+  , initialSessionDraft
   ) where
 
 import Data.Map (Map)
@@ -43,6 +44,7 @@ data Action
   | UpdateExerciseReps      Char Int String
   | UpdateExerciseIntensity Char Int String
   | CancelPlan              Char
+  | AddExercise             Char
   deriving (Eq, Show)
 
 data ValidationError
@@ -146,11 +148,18 @@ emptyExerciseDraft = ExerciseDraft
 emptySession :: Session exercise
 emptySession = Session Map.empty
 
+initialSessionDraft :: Session ExerciseDraft
+initialSessionDraft = Session $ Map.fromList
+  [ (1, emptyExerciseDraft)
+  , (2, emptyExerciseDraft)
+  , (3, emptyExerciseDraft)
+  ]
+
 initialModel :: Model
 initialModel = Model
-  { currentView = Today
-  , sessions    = Map.empty
-  , workingCopy = Map.empty
+  { currentView      = Today
+  , sessions         = Map.empty
+  , workingCopy      = Map.empty
   , validationErrors = Map.empty
-  , today       = Day 0
+  , today            = Day 0
   }

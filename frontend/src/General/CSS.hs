@@ -73,14 +73,14 @@ sheet theme = sheet_
 
     -- Input fields
   , selectorRule (classTagSelector DaysExerciseClass INPUT)
-      [ paddingXY 0.5 0.6
+      [ paddingXY 0.5 0.8
       , fontSize 1
       , backgroundColor theme.inputBackground
       , color theme.textColour
       , borderWidth (px 1)
       , borderStyle Solid
       , borderColor theme.inputBorder
-      , borderRadius (CSS.rem 0.3)
+      , borderRadius (CSS.rem 0.7)
       ]
 
   , selectorRule (classTagSelector DaysExerciseClass INPUT <: Focus)
@@ -93,11 +93,11 @@ sheet theme = sheet_
   , tagRule BUTTON
       [ fontSize 1
       , fontWeight "500"
-      , paddingXY 0.6 1.2
+      , paddingXY 0.65 1.4
       , cursor Pointer
       , borderWidth (px 1)
       , borderStyle Solid
-      , borderRadius (CSS.rem 0.3)
+      , borderRadius (CSS.rem 0.75)
       , backgroundColor theme.inputBackground
       , borderColor theme.inputBorder
       , color theme.textColour
@@ -117,7 +117,21 @@ sheet theme = sheet_
       ]
 
   , classRule SecondaryButtonClass
-      [ color theme.accentColour
+      [ color theme.textColour
+      ]
+
+  , classRule AddExerciseButtonClass
+      [ backgroundColor theme.secondaryHoverColour
+      , color theme.accentColour
+      , borderColor theme.secondaryHoverColour
+      , borderRadius (px 999)
+      , paddingXY 0.5 1
+      , fontSize 0.9
+      ]
+
+  , selectorRule
+      (classSelector AddExerciseButtonClass <: Enabled <: Hover)
+      [ borderColor theme.accentColour
       ]
 
   , selectorRule (tagSelector BUTTON <: Disabled)
@@ -133,6 +147,11 @@ sheet theme = sheet_
   , selectorRule
       (classSelector SecondaryButtonClass <: Enabled <: Hover)
       [ backgroundColor theme.secondaryHoverColour
+      ]
+
+  , selectorRule (tagSelector BUTTON <: FocusVisible)
+      [ outline 2 Solid
+      , outlineColor theme.accentColour
       ]
 
     -- Status indicators

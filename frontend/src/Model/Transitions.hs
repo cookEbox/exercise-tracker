@@ -65,7 +65,7 @@ savePlan char model =
         Right session ->
           Transition (commitSession session) [SessionSaved Info char]
 
-    commitSession session = clearSessionValidationErrors char $ 
+    commitSession session = clearSessionValidationErrors char $
       model
         { sessions = Map.insert char
             (normaliseSession session) model.sessions
@@ -73,10 +73,23 @@ savePlan char model =
         }
 
 cancelPlan :: Char -> Model -> Model
-cancelPlan char model = clearSessionValidationErrors char $ 
+cancelPlan char model = clearSessionValidationErrors char $
   model
     { workingCopy = Map.delete char model.workingCopy
     }
+
+addExercise :: Char -> Model -> Model
+addExercise char model = model
+  { workingCopy = Map.insert char newSession model.workingCopy
+  }
+  where
+    currentSession = getSession char model
+    newSessionKey = case Map.lookupMax currentSession.exercises of
+      Nothing       -> 1
+      Just (num, _) -> num + 1
+    newSession = currentSession
+      { exercises = Map.insert newSessionKey emptyExerciseDraft currentSession.exercises
+      }
 
 step :: Action -> Model -> Transition Model ApplicationEvent
 step (SavePlan char) model = savePlan char model
@@ -92,3 +105,4 @@ step (UpdateExerciseReps char num newReps) model = withoutEvents $
   updateExerciseReps newReps char num model
 step (UpdateExerciseIntensity char num newIntense) model = withoutEvents $
   updateExerciseIntensity newIntense char num model
+step (AddExercise char) model = withoutEvents $ addExercise char model

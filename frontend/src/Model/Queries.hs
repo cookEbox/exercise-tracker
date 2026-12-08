@@ -6,7 +6,9 @@ module Model.Queries
   , getExerciseReps
   , getExerciseIntensity
   , hasUnsavedChanges
+  , hasWorkingCopy
   , unsavedPlans
+  , getExerciseRows
   ) where
 
 import Data.Map qualified as Map
@@ -20,10 +22,11 @@ getSavedSession char model =
 
 getSession :: Char -> Model -> Session ExerciseDraft
 getSession char model =
-  Map.findWithDefault
-    (renderExerciseDraft <$> getSavedSession char model)
-    char
-    model.workingCopy
+  Map.findWithDefault savedDraft char model.workingCopy
+  where
+    savedDraft = maybe initialSessionDraft
+      (fmap renderExerciseDraft)
+      (Map.lookup char model.sessions)
 
 getExercise :: Char -> Int -> Model -> Maybe ExerciseDraft
 getExercise char num model =
@@ -57,8 +60,16 @@ hasUnsavedChanges char model =
   where
     savedDraft = renderExerciseDraft <$> getSavedSession char model
 
+hasWorkingCopy :: Char -> Model -> Bool
+hasWorkingCopy char model =
+  Map.member char model.workingCopy
+
 unsavedPlans :: Model -> [Char]
 unsavedPlans model =
   filter
     (\char -> hasUnsavedChanges char model)
     (Map.keys model.workingCopy)
+
+getExerciseRows :: Char -> Model -> [Int]
+getExerciseRows char model =
+  Map.keys (getSession char model).exercises
