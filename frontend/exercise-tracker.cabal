@@ -26,6 +26,7 @@ executable exercise-tracker
     , Library.Logging
     , Library.Logging.Console
     , Library.Transition
+    , Library.View
     , Logging.Events
     , General.CSS
     , General.Elements

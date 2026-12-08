@@ -1,7 +1,9 @@
 module View (view) where
 
-import General.Elements
 import qualified Miso
+
+import General.Elements
+import Library.View
 import Model
 
 data ExerciseRowAttrs model action = ExerciseRowAttrs
@@ -16,26 +18,23 @@ exerciseRow
   :: Int
   -> ExerciseRowAttrs model action
   -> Miso.View context props model action
-exerciseRow num rowAttrs = el TR
+exerciseRow num rowAttrs =
+  el TR
     [ cell NameField      "name"      20 rowAttrs.nameAttrs
-    , cell SetsField      "sets"      5  rowAttrs.setsAttrs
-    , cell RepsField      "reps"      5  rowAttrs.repsAttrs
+    , cell SetsField      "sets"       5 rowAttrs.setsAttrs
+    , cell RepsField      "reps"       5 rowAttrs.repsAttrs
     , cell IntensityField "intensity" 10 rowAttrs.intensityAttrs
     ]
   where
     cell field label chars inputAttrs =
-      el TD
-        ( elAttr INPUT (attrs label chars <> inputAttrs) []
-        : errorViews field
-        )
-
-    attrs field chars =
-      [ inputType TextInput
-      , ariaLabel ("Exercise" <> Miso.ms num <> " " <> field)
-      , size chars
-      ]
-    renderError message = [elClass P ValidationErrorClass [txt message]]
-    errorViews field = maybe [] renderError (rowAttrs.fieldError field)
+      let defaultAttrs =
+            [ inputType TextInput
+            , ariaLabel ("Exercise " <> Miso.ms num <> " " <> label)
+            , size chars
+            ]
+          inputView = elAttr INPUT (defaultAttrs <> inputAttrs) []
+          errors    = validationErrorsShow (rowAttrs.fieldError field)
+      in el TD ([inputView] <> errors)
 
 sessionLayout
   :: (Int -> ExerciseRowAttrs model action)
@@ -63,7 +62,10 @@ viewer day _ = elClass MAIN AppClass
   , elClass TABLE DaysExerciseClass (sessionLayout $ emptyExerciseRowAttrs)
   ]
   where
-    emptyExerciseRowAttrs = const . ExerciseRowAttrs [] [] [] [] $ const Nothing
+    emptyExerciseRowAttrs 
+      = const 
+      . ExerciseRowAttrs [] [] [] [] 
+      $ const Nothing
 
 planner :: Char -> Model -> Miso.View () () Model Action
 planner char model = elClass MAIN AppClass

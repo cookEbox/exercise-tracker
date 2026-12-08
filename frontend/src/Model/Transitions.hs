@@ -1,6 +1,7 @@
 module Model.Transitions (step) where
 
 import Data.Map qualified as Map
+
 import Library.Logging
 import Library.Transition
 import Model.Types
@@ -64,16 +65,18 @@ savePlan char model =
         Right session ->
           Transition (commitSession session) [SessionSaved Info char]
 
-    commitSession session = model
-      { sessions = Map.insert char
-          (normaliseSession session) model.sessions
-      , workingCopy = Map.delete char model.workingCopy
-      }
+    commitSession session = clearSessionValidationErrors char $ 
+      model
+        { sessions = Map.insert char
+            (normaliseSession session) model.sessions
+        , workingCopy = Map.delete char model.workingCopy
+        }
 
 cancelPlan :: Char -> Model -> Model
-cancelPlan char model = model
-  { workingCopy = Map.delete char model.workingCopy
-  }
+cancelPlan char model = clearSessionValidationErrors char $ 
+  model
+    { workingCopy = Map.delete char model.workingCopy
+    }
 
 step :: Action -> Model -> Transition Model ApplicationEvent
 step (SavePlan char) model = savePlan char model

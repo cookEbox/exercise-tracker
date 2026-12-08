@@ -1,10 +1,12 @@
 module Library.Logging.Console (consoleLogger) where
 
 import Control.Monad (void)
-import Library.Logging
+
 import Miso.DSL (jsg, (#))
 import Miso.FFI qualified as FFI
 import Miso qualified
+
+import Library.Logging
 
 consoleDebug :: Miso.MisoString -> IO ()
 consoleDebug message =

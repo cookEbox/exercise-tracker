@@ -10,6 +10,7 @@ module Model.Queries
   ) where
 
 import Data.Map qualified as Map
+
 import Model.Types
 import Model.Draft
 

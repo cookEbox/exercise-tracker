@@ -1,6 +1,7 @@
 module Library.Elements.Unsafe (unsafeAttributes) where
 
 import Miso qualified as Miso
+
 import Library.Elements.Internal (Attribute(..))
 
 -- | Bypass tag-to-attribute compatibility checks for exceptional use and

@@ -3,11 +3,13 @@ module Model.Validation
   , recordValidationError
   , getValidationError
   , refreshValidationError
+  , clearSessionValidationErrors
   ) where
 
 import Data.Char (isSpace)
 import Data.Map qualified as Map
 import Text.Read (readMaybe)
+
 import Model.Types
 
 parseCount :: String -> Either ValidationError (Maybe Int)
@@ -58,3 +60,11 @@ refreshValidationError char num field result model = model
     refresh _ = case result of
       Left err -> Just err
       Right _  -> Nothing
+
+clearSessionValidationErrors :: Char -> Model -> Model
+clearSessionValidationErrors char model = model
+  { validationErrors =
+      Map.filterWithKey keepError model.validationErrors
+  }
+  where
+    keepError (sessionChar, _, _) _ = sessionChar /= char

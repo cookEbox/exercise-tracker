@@ -24,6 +24,7 @@ module Model.Types
 import Data.Map (Map)
 import Data.Map qualified as Map
 import Data.Time (UTCTime)
+
 import Library.Logging
 
 data Model = Model

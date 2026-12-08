@@ -1,6 +1,7 @@
 module Update (update) where
 
 import qualified Miso
+
 import Library.Logging
 import Library.Transition
 import Logging.Events (handleEvent)

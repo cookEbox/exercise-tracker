@@ -165,6 +165,7 @@ sheet theme = sheet_
   , selectorRule (classTagSelector SessionHeaderClass P)
       [ marginAll 0
       ]
+
   , classRule ValidationErrorClass
       [ color theme.errorColour
       , fontSize 0.75

@@ -7,8 +7,8 @@ module Library.CSS
   , Alignment(..), alignItems
   , TextAlignment(..), textAlign
     -- * Spacing and dimensions
-  , gap, padding, paddingXY, margin, marginAll, marginAuto, maxWidth
-  , fontSize
+  , gap, padding, paddingXY, margin
+  , marginAll, marginAuto, maxWidth, fontSize
     -- * Borders and outlines
   , BorderCollapse(..), borderCollapse
   , LineStyle(..), borderStyle, outline
@@ -24,6 +24,7 @@ import Miso.CSS hiding
   )
 import Miso.CSS qualified as Base
 import Miso.String (MisoString)
+
 import Library.CSS.Selectors
 
 styleSheet :: [Styles] -> StyleSheet

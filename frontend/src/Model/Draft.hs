@@ -13,6 +13,7 @@ import Data.Bifunctor (first)
 import Data.List (dropWhileEnd)
 import Data.Map qualified as Map
 import Text.Read (readMaybe)
+
 import Model.Types
 import Model.Validation (parseCount)
 
