@@ -42,9 +42,9 @@ exerciseRow num rowAttrs =
         Nothing -> []
         Just action ->
           [ elClassAttr BUTTON DeleteExerciseButtonClass
-              [ onClick action
-              , ariaLabel ("Delete exercise " <> Miso.ms num)
-              ] ["🗑︎"]
+            [ onClick action
+            , ariaLabel ("Delete exercise " <> Miso.ms num)
+            ] ["🗑︎"]
           ]
 
 sessionLayout
@@ -59,9 +59,9 @@ sessionLayout rows rowAttrs =
       , elAttr TH [scope ColumnScope] ["Reps"]
       , elAttr TH [scope ColumnScope] ["Intensity"]
       , elClassAttr TH ExerciseActionsClass
-          [ scope ColumnScope
-          , ariaLabel "Exercise actions"
-          ] []
+        [ scope ColumnScope
+        , ariaLabel "Exercise actions"
+        ] []
       ]
     ]
   , el TBODY
@@ -88,25 +88,25 @@ planner char model = elClass MAIN AppClass
   [ el H1 ["Exercise Tracker"]
   , elAttr BUTTON [onClick $ ChangePage Today] ["Today"]
   , elClass DIV SessionPanelClass
-      [ elClass DIV SessionHeaderClass
-          [ el H2 [txt ("Session " <> [char])]
-          , elClass P statusClass
-              [ if dirty
-                then "○ Unsaved changes"
-                else "✓ All changes saved"
-              ]
-          ]
-  , elClass TABLE DaysExerciseClass
-    ( sessionLayout (getExerciseRows char model) rowAttrs )
-  , elClassAttr BUTTON AddExerciseButtonClass
-    [ onClick $ AddExercise char ] ["+ add exercise"]
-  , elClass DIV ButtonGroupClass
-    [ elClassAttr BUTTON SecondaryButtonClass
+    [ elClass DIV SessionHeaderClass
+      [ el H2 [txt ("Session " <> [char])]
+      , elClass P statusClass
+        [ if dirty
+          then "○ Unsaved changes"
+          else "✓ All changes saved"
+        ]
+      ]
+    , elClass TABLE DaysExerciseClass
+      ( sessionLayout (getExerciseRows char model) rowAttrs )
+    , elClassAttr BUTTON AddExerciseButtonClass
+      [ onClick $ AddExercise char ] ["+ add exercise"]
+    , elClass DIV ButtonGroupClass
+      [ elClassAttr BUTTON SecondaryButtonClass
         [ onClick  $ CancelPlan char
         , disabled $ not editing
         ] ["Cancel"]
 
-    , elClassAttr BUTTON PrimaryButtonClass
+      , elClassAttr BUTTON PrimaryButtonClass
         [ onClick  $ SavePlan char
         , disabled $ not dirty
         ] ["Save"]
