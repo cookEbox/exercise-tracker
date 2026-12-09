@@ -1,3 +1,6 @@
+{-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE DataKinds        #-}
+
 module General.CSS
   ( Theme(..)
   , defaultTheme
@@ -25,16 +28,16 @@ data Theme = Theme
 
 defaultTheme :: Theme
 defaultTheme = Theme
-  { pageBackground       = hex "f6f8f6"
-  , textColour           = hex "1d2b20"
-  , accentColour         = hex "386641"
-  , inputBackground      = hex "ffffff"
-  , inputBorder          = hex "cdd6ce"
-  , accentTextColour     = hex "ffffff"
-  , unsavedColour        = hex "925b13"
-  , primaryHoverColour   = hex "2b5234"
-  , secondaryHoverColour = hex "e8efe8"
-  , errorColour          = hex "b91c1c"
+  { pageBackground       = hex @0xf6f8f6
+  , textColour           = hex @0x1d2b20
+  , accentColour         = hex @0x386641
+  , inputBackground      = hex @0xffffff
+  , inputBorder          = hex @0xcdd6ce
+  , accentTextColour     = hex @0xffffff
+  , unsavedColour        = hex @0x925b13
+  , primaryHoverColour   = hex @0x2b5234
+  , secondaryHoverColour = hex @0xe8efe8
+  , errorColour          = hex @0xb91c1c
   }
 
 sheet :: Theme -> StyleSheet
@@ -68,7 +71,7 @@ sheet theme = sheet_
 
   , selectorRule (classTagSelector DaysExerciseClass TD)
       [ paddingXY 0.25 0.25
-      , verticalAlign "top"
+      , verticalAlign VerticalTop
       ]
 
     -- Input fields
@@ -92,7 +95,7 @@ sheet theme = sheet_
     -- Buttons
   , tagRule BUTTON
       [ fontSize 1
-      , fontWeight "500"
+      , fontWeight 500
       , paddingXY 0.65 1.4
       , cursor Pointer
       , borderWidth (px 1)
@@ -105,7 +108,7 @@ sheet theme = sheet_
 
   , classRule ButtonGroupClass
       [ display Flex
-      , justifyContent "flex-end"
+      , justifyContent JustifyEnd
       , gap 0.5
       , margin 1 0
       ]
@@ -155,12 +158,12 @@ sheet theme = sheet_
       ]
 
   , classRule ExerciseActionsClass
-      [ width (CSS.rem 2.5)
+      [ width (WidthRem 2.5)
       ]
 
   , classRule DeleteExerciseButtonClass
       [ paddingXY 0.4 0.5
-      , width (CSS.rem 2.25)
+      , width (WidthRem 2.25)
       , fontSize 1.1
       , borderRadius (CSS.rem 0.6)
       , backgroundColor theme.inputBackground
@@ -185,14 +188,14 @@ sheet theme = sheet_
 
     -- Session heading
   , classRule SessionPanelClass
-      [ width "fit-content"
+      [ width FitContent
       , margin 1.5 0
       ]
 
   , classRule SessionHeaderClass
       [ display Flex
       , alignItems Centre
-      , justifyContent "space-between"
+      , justifyContent SpaceBetween
       , gap 1
       ]
 

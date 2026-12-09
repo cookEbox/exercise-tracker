@@ -1,3 +1,11 @@
+{-# LANGUAGE AllowAmbiguousTypes #-}
+{-# LANGUAGE DataKinds           #-}
+{-# LANGUAGE FlexibleContexts    #-}
+{-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE TypeApplications    #-}
+{-# LANGUAGE TypeFamilies        #-}
+{-# LANGUAGE TypeOperators       #-}
+
 module Library.CSS
   ( module Miso.CSS
   , module Library.CSS.Selectors
@@ -6,21 +14,32 @@ module Library.CSS
     -- * Alignment
   , Alignment(..), alignItems
   , TextAlignment(..), textAlign
+  , VerticalAlignment(..), verticalAlign
+  , Justification(..), justifyContent
     -- * Spacing and dimensions
-  , gap, padding, paddingXY, margin
+  , gap, padding, paddingXY, margin, fontWeight
   , marginAll, marginAuto, maxWidth, fontSize
+  , Width(..), width
     -- * Borders and outlines
   , BorderCollapse(..), borderCollapse
   , LineStyle(..), borderStyle, outline
     -- * Cursor
   , Cursor(..), cursor
+    -- * Colour
+  , hex
     -- * Stylesheet construction
   , styleSheet
   ) where
 
+import Data.Proxy (Proxy(..))
+import GHC.TypeNats (KnownNat, natVal, type (<=))
+import Numeric (showHex)
+import Miso qualified
+
 import Miso.CSS hiding
   ( selector_, display, alignItems, gap, padding, margin, fontSize, maxWidth
-  , textAlign, borderCollapse, borderStyle, outline, cursor
+  , textAlign, borderCollapse, borderStyle, outline, cursor, fontWeight, verticalAlign
+  , justifyContent, width, hex
   )
 import Miso.CSS qualified as Base
 import Miso.String (MisoString)
@@ -106,6 +125,9 @@ maxWidth = Base.maxWidth . Base.rem
 fontSize :: Double -> Style
 fontSize = Base.fontSize . Base.rem
 
+fontWeight :: Double -> Style
+fontWeight = Base.fontWeight . ms
+
 data BorderCollapse
   = Collapse
   | Separate
@@ -144,3 +166,60 @@ data Cursor
 cursor :: Cursor -> Style
 cursor Pointer = Base.cursor "pointer"
 cursor CursorDefault = Base.cursor "default"
+
+data VerticalAlignment
+  = VerticalTop
+  | VerticalMiddle
+  | VerticalBottom
+  | VerticalBaseline
+  deriving (Eq, Show)
+
+verticalAlign :: VerticalAlignment -> Style
+verticalAlign alignment = Base.verticalAlign $
+  case alignment of
+    VerticalTop      -> "top"
+    VerticalMiddle   -> "middle"
+    VerticalBottom   -> "bottom"
+    VerticalBaseline -> "baseline"
+
+data Justification
+  = JustifyStart
+  | JustifyCentre
+  | JustifyEnd
+  | SpaceBetween
+  | SpaceAround
+  | SpaceEvenly
+  deriving (Eq, Show)
+
+justifyContent :: Justification -> Style
+justifyContent justification = Base.justifyContent $
+  case justification of
+    JustifyStart  -> "flex-start"
+    JustifyCentre -> "center"
+    JustifyEnd    -> "flex-end"
+    SpaceBetween  -> "space-between"
+    SpaceAround   -> "space-around"
+    SpaceEvenly   -> "space-evenly"
+
+data Width
+  = WidthRem Double
+  | WidthPx Int
+  | WidthPercent Double
+  | AutoWidth
+  | FitContent
+  deriving (Eq, Show)
+
+width :: Width -> Style
+width value = Base.width $
+  case value of
+    WidthRem n     -> Base.rem n
+    WidthPx n      -> Base.px n
+    WidthPercent n -> ms n <> "%"
+    AutoWidth      -> "auto"
+    FitContent     -> "fit-content"
+
+hex :: forall n. (KnownNat n, n <= 0xffffff) => Color
+hex = Base.hex (Miso.ms padded)
+  where
+    digits = showHex (natVal (Proxy @n)) ""
+    padded = replicate (6 - length digits) '0' <> digits
