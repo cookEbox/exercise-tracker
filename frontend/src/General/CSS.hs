@@ -154,6 +154,26 @@ sheet theme = sheet_
       , outlineColor theme.accentColour
       ]
 
+  , classRule ExerciseActionsClass
+      [ width (CSS.rem 2.5)
+      ]
+
+  , classRule DeleteExerciseButtonClass
+      [ paddingXY 0.4 0.5
+      , width (CSS.rem 2.25)
+      , fontSize 1.1
+      , borderRadius (CSS.rem 0.6)
+      , backgroundColor theme.inputBackground
+      , borderColor theme.inputBorder
+      , color theme.textColour
+      ]
+
+  , selectorRule
+      (classSelector DeleteExerciseButtonClass <: Enabled <: Hover)
+      [ color theme.errorColour
+      , borderColor theme.errorColour
+      ]
+
     -- Status indicators
   , classRule SavedStatusClass
       [ color theme.accentColour

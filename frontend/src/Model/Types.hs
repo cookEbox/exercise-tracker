@@ -45,6 +45,7 @@ data Action
   | UpdateExerciseIntensity Char Int String
   | CancelPlan              Char
   | AddExercise             Char
+  | DeleteExercise          Char Int
   deriving (Eq, Show)
 
 data ValidationError

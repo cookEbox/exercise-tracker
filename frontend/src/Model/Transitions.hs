@@ -91,6 +91,17 @@ addExercise char model = model
       { exercises = Map.insert newSessionKey emptyExerciseDraft currentSession.exercises
       }
 
+deleteExercise :: Char -> Int -> Model -> Model
+deleteExercise char row model = clearExerciseValidationErrors char row $
+  model
+    { workingCopy = Map.insert char newSession model.workingCopy
+    }
+  where
+    currentSession = getSession char model
+    newSession = Session
+      { exercises = Map.delete row currentSession.exercises
+      }
+
 step :: Action -> Model -> Transition Model ApplicationEvent
 step (SavePlan char) model = savePlan char model
 step (ChangePage page) model = withoutEvents
@@ -106,3 +117,4 @@ step (UpdateExerciseReps char num newReps) model = withoutEvents $
 step (UpdateExerciseIntensity char num newIntense) model = withoutEvents $
   updateExerciseIntensity newIntense char num model
 step (AddExercise char) model = withoutEvents $ addExercise char model
+step (DeleteExercise char row) model = withoutEvents $ deleteExercise char row model

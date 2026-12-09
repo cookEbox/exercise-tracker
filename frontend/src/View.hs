@@ -11,6 +11,7 @@ data ExerciseRowAttrs model action = ExerciseRowAttrs
   , setsAttrs      :: [InputAttribute model action]
   , repsAttrs      :: [InputAttribute model action]
   , intensityAttrs :: [InputAttribute model action]
+  , deleteAction   :: Maybe action
   , fieldError     :: ExerciseField -> Maybe String
   }
 
@@ -24,6 +25,7 @@ exerciseRow num rowAttrs =
     , cell SetsField      "sets"       5 rowAttrs.setsAttrs
     , cell RepsField      "reps"       5 rowAttrs.repsAttrs
     , cell IntensityField "intensity" 10 rowAttrs.intensityAttrs
+    , elClass TD ExerciseActionsClass deleteButton
     ]
   where
     cell field label chars inputAttrs =
@@ -35,6 +37,15 @@ exerciseRow num rowAttrs =
           inputView = elAttr INPUT (defaultAttrs <> inputAttrs) []
           errors    = validationErrorsShow (rowAttrs.fieldError field)
       in el TD ([inputView] <> errors)
+    deleteButton =
+      case rowAttrs.deleteAction of
+        Nothing -> []
+        Just action ->
+          [ elClassAttr BUTTON DeleteExerciseButtonClass
+              [ onClick action
+              , ariaLabel ("Delete exercise " <> Miso.ms num)
+              ] ["🗑︎"]
+          ]
 
 sessionLayout
   :: [Int]
@@ -47,6 +58,10 @@ sessionLayout rows rowAttrs =
       , elAttr TH [scope ColumnScope] ["Sets"]
       , elAttr TH [scope ColumnScope] ["Reps"]
       , elAttr TH [scope ColumnScope] ["Intensity"]
+      , elClassAttr TH ExerciseActionsClass
+          [ scope ColumnScope
+          , ariaLabel "Exercise actions"
+          ] []
       ]
     ]
   , el TBODY
@@ -65,7 +80,7 @@ viewer day _ = elClass MAIN AppClass
   where
     emptyExerciseRowAttrs
       = const
-      . ExerciseRowAttrs [] [] [] []
+      . ExerciseRowAttrs [] [] [] [] Nothing
       $ const Nothing
 
 planner :: Char -> Model -> Miso.View () () Model Action
@@ -88,7 +103,7 @@ planner char model = elClass MAIN AppClass
   , elClass DIV ButtonGroupClass
     [ elClassAttr BUTTON SecondaryButtonClass
         [ onClick  $ CancelPlan char
-        , disabled $ not dirty
+        , disabled $ not editing
         ] ["Cancel"]
 
     , elClassAttr BUTTON PrimaryButtonClass
@@ -116,10 +131,12 @@ planner char model = elClass MAIN AppClass
         [ value   $ getExerciseIntensity char num model
         , onInput $ UpdateExerciseIntensity char num
         ]
+      , deleteAction = Just (DeleteExercise char num)
       , fieldError = \field ->
           validationMessage <$> getValidationError char num field model
       }
-    dirty = hasUnsavedChanges char model || hasWorkingCopy char model
+    dirty   = hasUnsavedChanges char model
+    editing = hasWorkingCopy char model
     statusClass
       | dirty     = UnsavedStatusClass
       | otherwise = SavedStatusClass

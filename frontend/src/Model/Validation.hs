@@ -4,6 +4,7 @@ module Model.Validation
   , getValidationError
   , refreshValidationError
   , clearSessionValidationErrors
+  , clearExerciseValidationErrors
   ) where
 
 import Data.Char (isSpace)
@@ -68,3 +69,12 @@ clearSessionValidationErrors char model = model
   }
   where
     keepError (sessionChar, _, _) _ = sessionChar /= char
+
+clearExerciseValidationErrors :: Char -> Int -> Model -> Model
+clearExerciseValidationErrors char row model = model
+  { validationErrors =
+      Map.filterWithKey keepError model.validationErrors
+  }
+  where
+    keepError (sessionChar, sessionRow, _ ) _ =
+      not (sessionChar == char && sessionRow == row)
