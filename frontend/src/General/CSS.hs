@@ -56,6 +56,26 @@ sheet theme = sheet_
       , padding 2
       ]
 
+  , classRule PlannerClass
+      [ maxWidth 90
+      , marginAuto 3
+      , padding 2
+      ]
+
+  , classRule PlannerToolbarClass
+      [ display Flex
+      , alignItems Centre
+      , justifyContent SpaceBetween
+      , margin 1.5 0
+      , gap 1
+      ]
+
+  , classRule SessionsGridClass
+      [ display Grid
+      , autoFitColumns 42
+      , gap 1.5
+      ]
+
     -- Session layout
   , classRule DaysExerciseClass
       [ borderCollapse Collapse
@@ -188,8 +208,17 @@ sheet theme = sheet_
 
     -- Session heading
   , classRule SessionPanelClass
-      [ width FitContent
-      , margin 1.5 0
+      [ backgroundColor theme.inputBackground
+      , borderWidth (px 1)
+      , borderStyle Solid
+      , borderColor theme.inputBorder
+      , borderRadius (CSS.rem 1)
+      , padding 1.25
+      , minWidth (px 0)
+      ]
+
+  , classRule SessionTableClass
+      [ horizontalScroll
       ]
 
   , classRule SessionHeaderClass

@@ -67,8 +67,8 @@ renderExerciseDraft exercise = ExerciseDraft
   , intensityDraft = maybe "" show exercise.intensity
   }
 
-parseSessionDraft :: Char -> Session ExerciseDraft -> Either SessionError (Session Exercise)
-parseSessionDraft char session = Session <$> Map.traverseWithKey parseRow session.exercises
+parseSessionDraft :: SessionId -> Session ExerciseDraft -> Either SessionError (Session Exercise)
+parseSessionDraft sessionId session = Session <$> Map.traverseWithKey parseRow session.exercises
   where
-    parseRow num draft =
-      first (SessionError char num) (parseExerciseDraft draft)
+    parseRow exerciseRowId draft =
+      first (SessionError sessionId exerciseRowId) (parseExerciseDraft draft)

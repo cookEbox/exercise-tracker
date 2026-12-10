@@ -1,6 +1,6 @@
 module View (view) where
 
-import qualified Miso
+import Miso qualified
 
 import General.Elements
 import Library.View
@@ -16,10 +16,10 @@ data ExerciseRowAttrs model action = ExerciseRowAttrs
   }
 
 exerciseRow
-  :: Int
+  :: ExerciseRowId
   -> ExerciseRowAttrs model action
   -> Miso.View context props model action
-exerciseRow num rowAttrs =
+exerciseRow exerciseRowId rowAttrs =
   el TR
     [ cell NameField      "name"      20 rowAttrs.nameAttrs
     , cell SetsField      "sets"       5 rowAttrs.setsAttrs
@@ -31,7 +31,7 @@ exerciseRow num rowAttrs =
     cell field label chars inputAttrs =
       let defaultAttrs =
             [ inputType TextInput
-            , ariaLabel ("Exercise " <> Miso.ms num <> " " <> label)
+            , ariaLabel ("Exercise " <> Miso.ms (unExerciseRowId exerciseRowId) <> " " <> label)
             , size chars
             ]
           inputView = elAttr INPUT (defaultAttrs <> inputAttrs) []
@@ -43,13 +43,13 @@ exerciseRow num rowAttrs =
         Just action ->
           [ elClassAttr BUTTON DeleteExerciseButtonClass
             [ onClick action
-            , ariaLabel ("Delete exercise " <> Miso.ms num)
+            , ariaLabel ("Delete exercise " <> Miso.ms (unExerciseRowId exerciseRowId))
             ] ["🗑︎"]
           ]
 
 sessionLayout
-  :: [Int]
-  -> (Int -> ExerciseRowAttrs model action)
+  :: [ExerciseRowId]
+  -> (ExerciseRowId -> ExerciseRowAttrs model action)
   -> [Miso.View context props model action]
 sessionLayout rows rowAttrs =
   [ el THEAD
@@ -65,8 +65,8 @@ sessionLayout rows rowAttrs =
       ]
     ]
   , el TBODY
-    [ exerciseRow num (rowAttrs num)
-    | num <- rows
+    [ exerciseRow exerciseRowId (rowAttrs exerciseRowId)
+    | exerciseRowId <- rows
     ]
   ]
 
@@ -74,7 +74,7 @@ viewer :: Day -> Model -> Miso.View () () Model Action
 viewer day _ = elClass MAIN AppClass
   [ el H1 ["Exercise Tracker"]
   , el P [txt $ "It is " <> show day.day <> " Yay!"]
-  , elAttr BUTTON [onClick $ ChangePage (Planner 'A')] ["Planner"]
+  , elAttr BUTTON [onClick $ ChangePage (Planner)] ["Planner"]
   , elClass TABLE DaysExerciseClass (sessionLayout [] emptyExerciseRowAttrs)
   ]
   where
@@ -83,60 +83,79 @@ viewer day _ = elClass MAIN AppClass
       . ExerciseRowAttrs [] [] [] [] Nothing
       $ const Nothing
 
-planner :: Char -> Model -> Miso.View () () Model Action
-planner char model = elClass MAIN AppClass
-  [ el H1 ["Exercise Tracker"]
-  , elAttr BUTTON [onClick $ ChangePage Today] ["Today"]
-  , elClass DIV SessionPanelClass
-    [ elClass DIV SessionHeaderClass
-      [ el H2 [txt ("Session " <> [char])]
-      , elClass P statusClass
-        [ if dirty
-          then "○ Unsaved changes"
-          else "✓ All changes saved"
-        ]
-      ]
-    , elClass TABLE DaysExerciseClass
-      ( sessionLayout (getExerciseRows char model) rowAttrs )
-    , elClassAttr BUTTON AddExerciseButtonClass
-      [ onClick $ AddExercise char ] ["+ add exercise"]
-    , elClass DIV ButtonGroupClass
-      [ elClassAttr BUTTON SecondaryButtonClass
-        [ onClick  $ CancelPlan char
-        , disabled $ not editing
-        ] ["Cancel"]
 
-      , elClassAttr BUTTON PrimaryButtonClass
-        [ onClick  $ SavePlan char
-        , disabled $ not dirty
-        ] ["Save"]
+planner :: Model -> Miso.View () () Model Action
+planner model = elClass MAIN PlannerClass $
+  [ el H1 ["Exercise Planner"]
+  , elClass DIV PlannerToolbarClass
+    [ elAttr BUTTON [onClick $ ChangePage Today] ["Today"]
+    , elClassAttr BUTTON PrimaryButtonClass 
+      [onClick AddSession] ["+ Add Session"]
+    ]
+  , elClass DIV SessionsGridClass sessions
+  ] 
+  where 
+    sessions =
+      [ sessionCard model sessionId label
+      | (sessionId, label) <- zip (getSessionIds model) ['A' .. 'Z']
       ]
+
+sessionCard
+  :: Model
+  -> SessionId
+  -> Char
+  -> Miso.View () () Model Action
+sessionCard model sessionId label = elClass DIV SessionPanelClass
+  [ elClass DIV SessionHeaderClass
+    [ el H2 [txt ("Session " <> [label])]
+    , elClass P statusClass
+      [ if dirty
+        then "○ Unsaved changes"
+        else "✓ All changes saved"
+      ]
+    ]
+  , elClass DIV SessionTableClass
+    [ elClass TABLE DaysExerciseClass
+      ( sessionLayout (getExerciseRows sessionId model) rowAttrs )
+    ]
+  , elClassAttr BUTTON AddExerciseButtonClass
+    [ onClick $ AddExercise sessionId ] ["+ add exercise"]
+  , elClass DIV ButtonGroupClass
+    [ elClassAttr BUTTON SecondaryButtonClass
+      [ onClick  $ CancelPlan sessionId
+      , disabled $ not editing
+      ] ["Cancel"]
+
+    , elClassAttr BUTTON PrimaryButtonClass
+      [ onClick  $ SavePlan sessionId
+      , disabled $ not dirty
+      ] ["Save"]
     ]
   ]
   where
-    rowAttrs num = ExerciseRowAttrs
+    rowAttrs exerciseRowId = ExerciseRowAttrs
       { nameAttrs =
-        [ value   $ getExerciseName char num model
-        , onInput $ UpdateExerciseName char num
+        [ value   $ getExerciseName sessionId exerciseRowId model
+        , onInput $ UpdateExerciseName sessionId exerciseRowId
         ]
       , setsAttrs =
-        [ value   $ getExerciseSets char num model
-        , onInput $ UpdateExerciseSets char num
+        [ value   $ getExerciseSets sessionId exerciseRowId model
+        , onInput $ UpdateExerciseSets sessionId exerciseRowId
         ]
       , repsAttrs =
-        [ value   $ getExerciseReps char num model
-        , onInput $ UpdateExerciseReps char num
+        [ value   $ getExerciseReps sessionId exerciseRowId model
+        , onInput $ UpdateExerciseReps sessionId exerciseRowId
         ]
       , intensityAttrs =
-        [ value   $ getExerciseIntensity char num model
-        , onInput $ UpdateExerciseIntensity char num
+        [ value   $ getExerciseIntensity sessionId exerciseRowId model
+        , onInput $ UpdateExerciseIntensity sessionId exerciseRowId
         ]
-      , deleteAction = Just (DeleteExercise char num)
+      , deleteAction = Just (DeleteExercise sessionId exerciseRowId)
       , fieldError = \field ->
-          validationMessage <$> getValidationError char num field model
-      }
-    dirty   = hasUnsavedChanges char model
-    editing = hasWorkingCopy char model
+          validationMessage <$> getValidationError sessionId exerciseRowId field model
+        }
+    dirty   = hasUnsavedChanges sessionId model
+    editing = hasWorkingCopy sessionId model
     statusClass
       | dirty     = UnsavedStatusClass
       | otherwise = SavedStatusClass
@@ -148,6 +167,6 @@ validationMessage OutOfRange     = "The number entered is too large."
 
 view :: Model -> Miso.View () () Model Action
 view model = case model.currentView of
-  Planner c -> planner c model
-  Today     -> viewer model.today model
-  Page d    -> viewer d model
+  Planner -> planner model
+  Today   -> viewer model.today model
+  Page d  -> viewer d model

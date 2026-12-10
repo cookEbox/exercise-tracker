@@ -37,44 +37,44 @@ recordValidationError err model = model
       )
 
 getValidationError
-  :: Char
-  -> Int
+  :: SessionId
+  -> ExerciseRowId
   -> ExerciseField
   -> Model
   -> Maybe ValidationError
-getValidationError char num field model =
-  Map.lookup (char, num, field) model.validationErrors
+getValidationError sessionId exerciseRowId field model =
+  Map.lookup (sessionId, exerciseRowId, field) model.validationErrors
 
 refreshValidationError
-  :: Char
-  -> Int
+  :: SessionId
+  -> ExerciseRowId
   -> ExerciseField
   -> Either ValidationError a
   -> Model
   -> Model
-refreshValidationError char num field result model = model
+refreshValidationError sessionId exerciseRowId field result model = model
   { validationErrors =
       Map.update refresh key model.validationErrors
   }
   where
-    key = (char, num, field)
+    key = (sessionId, exerciseRowId, field)
     refresh _ = case result of
       Left err -> Just err
       Right _  -> Nothing
 
-clearSessionValidationErrors :: Char -> Model -> Model
-clearSessionValidationErrors char model = model
+clearSessionValidationErrors :: SessionId -> Model -> Model
+clearSessionValidationErrors sessionId model = model
   { validationErrors =
       Map.filterWithKey keepError model.validationErrors
   }
   where
-    keepError (sessionChar, _, _) _ = sessionChar /= char
+    keepError (storedSessionId, _, _) _ = storedSessionId /= sessionId
 
-clearExerciseValidationErrors :: Char -> Int -> Model -> Model
-clearExerciseValidationErrors char row model = model
+clearExerciseValidationErrors :: SessionId -> ExerciseRowId -> Model -> Model
+clearExerciseValidationErrors sessionId exerciseRowId model = model
   { validationErrors =
       Map.filterWithKey keepError model.validationErrors
   }
   where
-    keepError (sessionChar, sessionRow, _ ) _ =
-      not (sessionChar == char && sessionRow == row)
+    keepError (storedSessionId, storedExerciseRowId, _ ) _ =
+      not (storedSessionId == sessionId && storedExerciseRowId == exerciseRowId)

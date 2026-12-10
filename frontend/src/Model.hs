@@ -1,5 +1,7 @@
 module Model
   ( Model(..)
+  , SessionId(..)
+  , ExerciseRowId(..)
   , Action(..)
   , Page(..)
   , Day(..)
@@ -20,6 +22,7 @@ module Model
   , getExerciseRows
   , unsavedPlans
   , getValidationError
+  , getSessionIds
   ) where
 
 import Library.Transition

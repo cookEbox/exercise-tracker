@@ -11,110 +11,122 @@ import Model.Queries
 
 updateExerciseDraft
   :: (ExerciseDraft -> ExerciseDraft)
-  -> Char
-  -> Int
+  -> SessionId
+  -> ExerciseRowId
   -> Model
   -> Model
-updateExerciseDraft f char num model = model
-  { workingCopy = Map.insert char updatedSession model.workingCopy
+updateExerciseDraft f sessionId exerciseRowId model = model
+  { workingCopy = Map.insert sessionId updatedSession model.workingCopy
   }
   where
-    session         = getSession char model
-    exercise        = Map.findWithDefault emptyExerciseDraft num session.exercises
+    session         = getSession sessionId model
+    exercise        = Map.findWithDefault emptyExerciseDraft exerciseRowId session.exercises
     updatedExercise = f exercise
     updatedSession  = session
-      { exercises = Map.insert num updatedExercise session.exercises
+      { exercises = Map.insert exerciseRowId updatedExercise session.exercises
       }
 
-updateExerciseName :: String -> Char -> Int -> Model -> Model
+updateExerciseName :: String -> SessionId -> ExerciseRowId -> Model -> Model
 updateExerciseName newName = updateExerciseDraft updateName
   where
     updateName exercise = exercise { nameDraft = newName }
 
-updateExerciseSets :: String -> Char -> Int -> Model -> Model
-updateExerciseSets newSets char num model =
-  refreshValidationError char num SetsField (parseCount newSets) updatedModel
+updateExerciseSets :: String -> SessionId -> ExerciseRowId -> Model -> Model
+updateExerciseSets newSets sessionId exerciseRowId model =
+  refreshValidationError sessionId exerciseRowId SetsField (parseCount newSets) updatedModel
   where
-    updatedModel = updateExerciseDraft updateSets char num model
+    updatedModel = updateExerciseDraft updateSets sessionId exerciseRowId model
     updateSets exercise = exercise { setsDraft = newSets }
 
-updateExerciseReps :: String -> Char -> Int -> Model -> Model
-updateExerciseReps newReps char num model =
-  refreshValidationError char num RepsField (parseCount newReps) updatedModel
+updateExerciseReps :: String -> SessionId -> ExerciseRowId -> Model -> Model
+updateExerciseReps newReps sessionId exerciseRowId model =
+  refreshValidationError sessionId exerciseRowId RepsField (parseCount newReps) updatedModel
   where
-    updatedModel = updateExerciseDraft updateReps char num model
+    updatedModel = updateExerciseDraft updateReps sessionId exerciseRowId model
     updateReps exercise = exercise { repsDraft = newReps }
 
-updateExerciseIntensity :: String -> Char -> Int -> Model -> Model
+updateExerciseIntensity :: String -> SessionId -> ExerciseRowId -> Model -> Model
 updateExerciseIntensity newIntense = updateExerciseDraft updateIntense
   where
     updateIntense exercise = exercise { intensityDraft = newIntense }
 
-savePlan :: Char -> Model -> Transition Model ApplicationEvent
-savePlan char model =
+savePlan :: SessionId -> Model -> Transition Model ApplicationEvent
+savePlan sessionId model =
   maybe (Transition model []) saveDraft $
-    Map.lookup char model.workingCopy
+    Map.lookup sessionId model.workingCopy
   where
     saveDraft draft =
-      case parseSessionDraft char draft of
+      case parseSessionDraft sessionId draft of
         Left err ->
           Transition
             (recordValidationError err model)
             [SessionSaveRejected Debug err]
 
         Right session ->
-          Transition (commitSession session) [SessionSaved Info char]
+          Transition (commitSession session) [SessionSaved Info sessionId]
 
-    commitSession session = clearSessionValidationErrors char $
+    commitSession session = clearSessionValidationErrors sessionId $
       model
-        { sessions = Map.insert char
+        { sessions = Map.insert sessionId
             (normaliseSession session) model.sessions
-        , workingCopy = Map.delete char model.workingCopy
+        , workingCopy = Map.delete sessionId model.workingCopy
         }
 
-cancelPlan :: Char -> Model -> Model
-cancelPlan char model = clearSessionValidationErrors char $
+cancelPlan :: SessionId -> Model -> Model
+cancelPlan sessionId model = clearSessionValidationErrors sessionId $
   model
-    { workingCopy = Map.delete char model.workingCopy
+    { workingCopy = Map.delete sessionId model.workingCopy
     }
 
-addExercise :: Char -> Model -> Model
-addExercise char model = model
-  { workingCopy = Map.insert char newSession model.workingCopy
+addExercise :: SessionId -> Model -> Model
+addExercise sessionId model = model
+  { workingCopy = Map.insert sessionId newSession model.workingCopy
   }
   where
-    currentSession = getSession char model
+    currentSession = getSession sessionId model
     newSessionKey = case Map.lookupMax currentSession.exercises of
-      Nothing       -> 1
-      Just (num, _) -> num + 1
+      Nothing        -> ExerciseRowId 1
+      Just (rowId, _) -> ExerciseRowId (unExerciseRowId rowId + 1)
     newSession = currentSession
       { exercises = Map.insert newSessionKey emptyExerciseDraft currentSession.exercises
       }
 
-deleteExercise :: Char -> Int -> Model -> Model
-deleteExercise char row model = clearExerciseValidationErrors char row $
+deleteExercise :: SessionId -> ExerciseRowId -> Model -> Model
+deleteExercise sessionId exerciseRowId model = clearExerciseValidationErrors sessionId exerciseRowId $
   model
-    { workingCopy = Map.insert char newSession model.workingCopy
+    { workingCopy = Map.insert sessionId newSession model.workingCopy
     }
   where
-    currentSession = getSession char model
+    currentSession = getSession sessionId model
     newSession = Session
-      { exercises = Map.delete row currentSession.exercises
+      { exercises = Map.delete exerciseRowId currentSession.exercises
       }
 
+addSession :: Model -> Model
+addSession model
+  | length (getSessionIds model) >= 26 = model
+  | otherwise = model
+      { workingCopy =
+          Map.insert sid initialSessionDraft model.workingCopy
+      , nextSessionId = SessionId (unSessionId sid + 1)
+      }
+  where
+    sid = model.nextSessionId
+
 step :: Action -> Model -> Transition Model ApplicationEvent
-step (SavePlan char) model = savePlan char model
+step (SavePlan sessionId) model = savePlan sessionId model
 step (ChangePage page) model = withoutEvents
   model { currentView = page }
-step (CancelPlan char) model = withoutEvents $
-  cancelPlan char model
-step (UpdateExerciseName char num newName) model = withoutEvents $
-  updateExerciseName newName char num model
-step (UpdateExerciseSets char num newSets) model = withoutEvents $
-  updateExerciseSets newSets char num model
-step (UpdateExerciseReps char num newReps) model = withoutEvents $
-  updateExerciseReps newReps char num model
-step (UpdateExerciseIntensity char num newIntense) model = withoutEvents $
-  updateExerciseIntensity newIntense char num model
-step (AddExercise char) model = withoutEvents $ addExercise char model
-step (DeleteExercise char row) model = withoutEvents $ deleteExercise char row model
+step (CancelPlan sessionId) model = withoutEvents $
+  cancelPlan sessionId model
+step (UpdateExerciseName sessionId exerciseRowId newName) model = withoutEvents $
+  updateExerciseName newName sessionId exerciseRowId model
+step (UpdateExerciseSets sessionId exerciseRowId newSets) model = withoutEvents $
+  updateExerciseSets newSets sessionId exerciseRowId model
+step (UpdateExerciseReps sessionId exerciseRowId newReps) model = withoutEvents $
+  updateExerciseReps newReps sessionId exerciseRowId model
+step (UpdateExerciseIntensity sessionId exerciseRowId newIntense) model = withoutEvents $
+  updateExerciseIntensity newIntense sessionId exerciseRowId model
+step (AddExercise sessionId) model = withoutEvents $ addExercise sessionId model
+step (DeleteExercise sessionId exerciseRowId) model = withoutEvents $ deleteExercise sessionId exerciseRowId model
+step AddSession model = withoutEvents $ addSession model

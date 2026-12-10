@@ -1,5 +1,7 @@
 module Model.Types
   ( Model(..)
+  , SessionId(..)
+  , ExerciseRowId(..)
   , Action(..)
   , ValidationError(..)
   , Day(..)
@@ -15,6 +17,7 @@ module Model.Types
   , ApplicationEvent(..)
   , SessionRecord(..)
   , Workout(..)
+  , defaultSessionId
   , emptyExercise
   , emptyExerciseDraft
   , emptySession
@@ -28,24 +31,34 @@ import Data.Time (UTCTime)
 
 import Library.Logging
 
+newtype SessionId = SessionId
+  { unSessionId :: Int
+  } deriving (Eq, Ord, Show)
+
+newtype ExerciseRowId = ExerciseRowId
+  { unExerciseRowId :: Int
+  } deriving (Eq, Ord, Show)
+
 data Model = Model
   { currentView      :: Page
-  , sessions         :: Map Char (Session Exercise)
-  , workingCopy      :: Map Char (Session ExerciseDraft)
-  , validationErrors :: Map (Char, Int, ExerciseField) ValidationError
-  , today             :: Day
+  , sessions         :: Map SessionId (Session Exercise)
+  , workingCopy      :: Map SessionId (Session ExerciseDraft)
+  , validationErrors :: Map (SessionId, ExerciseRowId, ExerciseField) ValidationError
+  , nextSessionId    :: SessionId
+  , today            :: Day
   } deriving (Eq, Show)
 
 data Action
   = ChangePage              Page
-  | SavePlan                Char
-  | UpdateExerciseName      Char Int String
-  | UpdateExerciseSets      Char Int String
-  | UpdateExerciseReps      Char Int String
-  | UpdateExerciseIntensity Char Int String
-  | CancelPlan              Char
-  | AddExercise             Char
-  | DeleteExercise          Char Int
+  | SavePlan                SessionId
+  | UpdateExerciseName      SessionId ExerciseRowId String
+  | UpdateExerciseSets      SessionId ExerciseRowId String
+  | UpdateExerciseReps      SessionId ExerciseRowId String
+  | UpdateExerciseIntensity SessionId ExerciseRowId String
+  | CancelPlan              SessionId
+  | AddExercise             SessionId
+  | DeleteExercise          SessionId ExerciseRowId
+  | AddSession
   deriving (Eq, Show)
 
 data ValidationError
@@ -60,7 +73,7 @@ newtype Day = Day { day :: Int }
 data Page
   = Page Day
   | Today
-  | Planner Char
+  | Planner
   deriving (Eq, Show)
 
 data Intensity
@@ -105,7 +118,7 @@ data ExerciseError = ExerciseError
   } deriving (Eq, Show)
 
 newtype Session exercise = Session
-  { exercises :: Map Int exercise
+  { exercises :: Map ExerciseRowId exercise
   } deriving (Eq, Show)
 
 instance Functor Session where
@@ -113,13 +126,13 @@ instance Functor Session where
     Session (Map.map f exercises)
 
 data SessionError = SessionError
-  { sessionId     :: Char
-  , rowNumber     :: Int
+  { sessionId     :: SessionId
+  , rowNumber     :: ExerciseRowId
   , exerciseError :: ExerciseError
   } deriving (Eq, Show)
 
 data ApplicationEvent
-  = SessionSaved LogLevel Char
+  = SessionSaved LogLevel SessionId
   | SessionSaveRejected LogLevel SessionError
   deriving (Eq, Show)
 
@@ -128,6 +141,9 @@ data SessionRecord = SessionRecord Int UTCTime
 
 data Workout exercise = Workout SessionRecord (Session exercise)
   deriving (Eq, Show)
+
+defaultSessionId :: SessionId 
+defaultSessionId = SessionId 1
 
 emptyExercise :: Exercise
 emptyExercise = Exercise
@@ -151,9 +167,9 @@ emptySession = Session Map.empty
 
 initialSessionDraft :: Session ExerciseDraft
 initialSessionDraft = Session $ Map.fromList
-  [ (1, emptyExerciseDraft)
-  , (2, emptyExerciseDraft)
-  , (3, emptyExerciseDraft)
+  [ (ExerciseRowId 1, emptyExerciseDraft)
+  , (ExerciseRowId 2, emptyExerciseDraft)
+  , (ExerciseRowId 3, emptyExerciseDraft)
   ]
 
 initialModel :: Model
@@ -162,5 +178,6 @@ initialModel = Model
   , sessions         = Map.empty
   , workingCopy      = Map.empty
   , validationErrors = Map.empty
+  , nextSessionId    = SessionId 2
   , today            = Day 0
   }

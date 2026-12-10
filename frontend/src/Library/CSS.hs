@@ -16,6 +16,7 @@ module Library.CSS
   , TextAlignment(..), textAlign
   , VerticalAlignment(..), verticalAlign
   , Justification(..), justifyContent
+  , autoFitColumns, horizontalScroll
     -- * Spacing and dimensions
   , gap, padding, paddingXY, margin, fontWeight
   , marginAll, marginAuto, maxWidth, fontSize
@@ -126,7 +127,7 @@ fontSize :: Double -> Style
 fontSize = Base.fontSize . Base.rem
 
 fontWeight :: Double -> Style
-fontWeight = Base.fontWeight . ms
+fontWeight = Base.fontWeight . Miso.ms
 
 data BorderCollapse
   = Collapse
@@ -214,7 +215,7 @@ width value = Base.width $
   case value of
     WidthRem n     -> Base.rem n
     WidthPx n      -> Base.px n
-    WidthPercent n -> ms n <> "%"
+    WidthPercent n -> Base.pct n
     AutoWidth      -> "auto"
     FitContent     -> "fit-content"
 
@@ -223,3 +224,13 @@ hex = Base.hex (Miso.ms padded)
   where
     digits = showHex (natVal (Proxy @n)) ""
     padded = replicate (6 - length digits) '0' <> digits
+
+autoFitColumns :: Double -> Style
+autoFitColumns minimumWidth =
+  Base.gridTemplateColumns $
+    "repeat(auto-fit, minmax(min(100%, "
+    <> Base.rem minimumWidth
+    <> "), 1fr))"
+
+horizontalScroll :: Style
+horizontalScroll = Base.overflowX "auto"

@@ -20,6 +20,10 @@ data ExerciseClass
   | SessionPanelClass
   | SessionHeaderClass
   | ValidationErrorClass
+  | PlannerClass
+  | PlannerToolbarClass
+  | SessionsGridClass
+  | SessionTableClass
   deriving (Eq, Show)
 
 instance CssClass ExerciseClass where
@@ -36,3 +40,7 @@ instance CssClass ExerciseClass where
   className SessionPanelClass         = "session-panel"
   className SessionHeaderClass        = "session-header"
   className ValidationErrorClass      = "validation-error"
+  className PlannerClass              = "planner"
+  className PlannerToolbarClass       = "planner-toolbar"
+  className SessionsGridClass         = "sessions-grid"
+  className SessionTableClass         = "session-table"

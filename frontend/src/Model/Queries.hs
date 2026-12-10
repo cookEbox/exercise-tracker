@@ -9,67 +9,75 @@ module Model.Queries
   , hasWorkingCopy
   , unsavedPlans
   , getExerciseRows
+  , getSessionIds
   ) where
 
 import Data.Map qualified as Map
+import Data.Set qualified as Set
 
 import Model.Types
 import Model.Draft
 
-getSavedSession :: Char -> Model -> Session Exercise
-getSavedSession char model =
-  Map.findWithDefault emptySession char model.sessions
+getSavedSession :: SessionId -> Model -> Session Exercise
+getSavedSession sessionId model =
+  Map.findWithDefault emptySession sessionId model.sessions
 
-getSession :: Char -> Model -> Session ExerciseDraft
-getSession char model =
-  Map.findWithDefault savedDraft char model.workingCopy
+getSession :: SessionId -> Model -> Session ExerciseDraft
+getSession sessionId model =
+  Map.findWithDefault savedDraft sessionId model.workingCopy
   where
     savedDraft = maybe initialSessionDraft
       (fmap renderExerciseDraft)
-      (Map.lookup char model.sessions)
+      (Map.lookup sessionId model.sessions)
 
-getExercise :: Char -> Int -> Model -> Maybe ExerciseDraft
-getExercise char num model =
-  Map.lookup num (getSession char model).exercises
+getExercise :: SessionId -> ExerciseRowId -> Model -> Maybe ExerciseDraft
+getExercise sessionId exerciseRowId model =
+  Map.lookup exerciseRowId (getSession sessionId model).exercises
 
 getExerciseField
   :: (ExerciseDraft -> String)
-  -> Char
-  -> Int
+  -> SessionId
+  -> ExerciseRowId
   -> Model
   -> String
-getExerciseField f char num model =
-  maybe "" f (getExercise char num model)
+getExerciseField f sessionId exerciseRowId model =
+  maybe "" f (getExercise sessionId exerciseRowId model)
 
-getExerciseSets :: Char -> Int -> Model -> String
+getExerciseSets :: SessionId -> ExerciseRowId -> Model -> String
 getExerciseSets = getExerciseField setsDraft
 
-getExerciseReps :: Char -> Int -> Model -> String
+getExerciseReps :: SessionId -> ExerciseRowId -> Model -> String
 getExerciseReps = getExerciseField repsDraft
 
-getExerciseIntensity :: Char -> Int -> Model -> String
+getExerciseIntensity :: SessionId -> ExerciseRowId -> Model -> String
 getExerciseIntensity = getExerciseField intensityDraft
 
-getExerciseName :: Char -> Int -> Model -> String
+getExerciseName :: SessionId -> ExerciseRowId -> Model -> String
 getExerciseName = getExerciseField nameDraft
 
-hasUnsavedChanges :: Char -> Model -> Bool
-hasUnsavedChanges char model =
-  normaliseDraftSession (getSession char model)
+hasUnsavedChanges :: SessionId -> Model -> Bool
+hasUnsavedChanges sessionId model =
+  normaliseDraftSession (getSession sessionId model)
     /= normaliseDraftSession savedDraft
   where
-    savedDraft = renderExerciseDraft <$> getSavedSession char model
+    savedDraft = renderExerciseDraft <$> getSavedSession sessionId model
 
-hasWorkingCopy :: Char -> Model -> Bool
-hasWorkingCopy char model =
-  Map.member char model.workingCopy
+hasWorkingCopy :: SessionId -> Model -> Bool
+hasWorkingCopy sessionId model =
+  Map.member sessionId model.workingCopy
 
-unsavedPlans :: Model -> [Char]
+unsavedPlans :: Model -> [SessionId]
 unsavedPlans model =
   filter
-    (\char -> hasUnsavedChanges char model)
+    (\sessionId -> hasUnsavedChanges sessionId model)
     (Map.keys model.workingCopy)
 
-getExerciseRows :: Char -> Model -> [Int]
-getExerciseRows char model =
-  Map.keys (getSession char model).exercises
+getExerciseRows :: SessionId -> Model -> [ExerciseRowId]
+getExerciseRows sessionId model =
+  Map.keys (getSession sessionId model).exercises
+
+getSessionIds :: Model -> [SessionId]
+getSessionIds model = Set.toAscList $
+     Set.singleton defaultSessionId
+  <> Map.keysSet model.sessions
+  <> Map.keysSet model.workingCopy
