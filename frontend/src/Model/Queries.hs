@@ -1,38 +1,34 @@
 module Model.Queries
   ( getSession
+  , getSavedSession
   , getExercise
   , getExerciseName
   , getExerciseSets
   , getExerciseReps
   , getExerciseIntensity
   , hasUnsavedChanges
-  , hasWorkingCopy
-  , unsavedPlans
+  , canRevertSession
+  , hasProgrammeChanges
   , getExerciseRows
   , getSessionIds
   ) where
 
 import Data.Map qualified as Map
-import Data.Set qualified as Set
 
 import Model.Types
 import Model.Draft
 
-getSavedSession :: SessionId -> Model -> Session Exercise
+getSavedSession :: SessionId -> Model -> Maybe (Session Exercise)
 getSavedSession sessionId model =
-  Map.findWithDefault emptySession sessionId model.sessions
+  Map.lookup sessionId model.sessions
 
-getSession :: SessionId -> Model -> Session ExerciseDraft
+getSession :: SessionId -> Model -> Maybe (Session ExerciseDraft)
 getSession sessionId model =
-  Map.findWithDefault savedDraft sessionId model.workingCopy
-  where
-    savedDraft = maybe initialSessionDraft
-      (fmap renderExerciseDraft)
-      (Map.lookup sessionId model.sessions)
+  Map.lookup sessionId model.workingCopy
 
 getExercise :: SessionId -> ExerciseRowId -> Model -> Maybe ExerciseDraft
 getExercise sessionId exerciseRowId model =
-  Map.lookup exerciseRowId (getSession sessionId model).exercises
+  getSession sessionId model >>= Map.lookup exerciseRowId . exercises
 
 getExerciseField
   :: (ExerciseDraft -> String)
@@ -56,28 +52,32 @@ getExerciseName :: SessionId -> ExerciseRowId -> Model -> String
 getExerciseName = getExerciseField nameDraft
 
 hasUnsavedChanges :: SessionId -> Model -> Bool
-hasUnsavedChanges sessionId model =
-  normaliseDraftSession (getSession sessionId model)
-    /= normaliseDraftSession savedDraft
-  where
-    savedDraft = renderExerciseDraft <$> getSavedSession sessionId model
+hasUnsavedChanges sessionId model = case
+  (getSavedSession sessionId model, getSession sessionId model) of
+    (Nothing, Nothing) -> False
+    (Just _, Nothing)   -> True
+    (Nothing, Just _)   -> True
+    (Just saved, Just working) ->
+      normaliseDraftSession working
+        /= normaliseDraftSession (renderSessionDraft saved)
 
-hasWorkingCopy :: SessionId -> Model -> Bool
-hasWorkingCopy sessionId model =
-  Map.member sessionId model.workingCopy
+canRevertSession :: SessionId -> Model -> Bool
+canRevertSession sessionId model = case
+  (getSavedSession sessionId model, getSession sessionId model) of
+    (Nothing, Nothing) -> False
+    (Just _, Nothing)   -> True
+    (Nothing, Just _)   -> True
+    (Just saved, Just working) ->
+      working /= renderSessionDraft saved
 
-unsavedPlans :: Model -> [SessionId]
-unsavedPlans model =
-  filter
-    (\sessionId -> hasUnsavedChanges sessionId model)
-    (Map.keys model.workingCopy)
+hasProgrammeChanges :: Model -> Bool
+hasProgrammeChanges model =
+  Map.map normaliseDraftSession (renderProgrammeDraft model.sessions)
+    /= Map.map normaliseDraftSession model.workingCopy
 
 getExerciseRows :: SessionId -> Model -> [ExerciseRowId]
 getExerciseRows sessionId model =
-  Map.keys (getSession sessionId model).exercises
+  maybe [] (Map.keys . exercises) (getSession sessionId model)
 
 getSessionIds :: Model -> [SessionId]
-getSessionIds model = Set.toAscList $
-     Set.singleton defaultSessionId
-  <> Map.keysSet model.sessions
-  <> Map.keysSet model.workingCopy
+getSessionIds model = Map.keys model.workingCopy

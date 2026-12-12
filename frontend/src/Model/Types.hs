@@ -21,6 +21,7 @@ module Model.Types
   , emptyExercise
   , emptyExerciseDraft
   , emptySession
+  , initialSession
   , initialModel
   , initialSessionDraft
   ) where
@@ -103,6 +104,7 @@ data ExerciseDraft = ExerciseDraft
   , setsDraft      :: String
   , repsDraft      :: String
   , intensityDraft :: String
+  , progressionDraft :: Maybe Progression
   } deriving (Eq, Show)
 
 data ExerciseField
@@ -160,6 +162,7 @@ emptyExerciseDraft = ExerciseDraft
   , setsDraft      = ""
   , repsDraft      = ""
   , intensityDraft = ""
+  , progressionDraft = Nothing
   }
 
 emptySession :: Session exercise
@@ -172,11 +175,14 @@ initialSessionDraft = Session $ Map.fromList
   , (ExerciseRowId 3, emptyExerciseDraft)
   ]
 
+initialSession :: Session Exercise
+initialSession = fmap (const emptyExercise) initialSessionDraft
+
 initialModel :: Model
 initialModel = Model
   { currentView      = Today
-  , sessions         = Map.empty
-  , workingCopy      = Map.empty
+  , sessions         = Map.singleton defaultSessionId initialSession
+  , workingCopy      = Map.singleton defaultSessionId initialSessionDraft
   , validationErrors = Map.empty
   , nextSessionId    = SessionId 2
   , today            = Day 0

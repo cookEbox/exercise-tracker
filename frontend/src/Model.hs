@@ -12,15 +12,16 @@ module Model
   , initialModel
   , step
   , getSession
+  , getSavedSession
   , getExercise
   , getExerciseName
   , getExerciseSets
   , getExerciseReps
   , getExerciseIntensity
   , hasUnsavedChanges
-  , hasWorkingCopy
+  , canRevertSession
+  , hasProgrammeChanges
   , getExerciseRows
-  , unsavedPlans
   , getValidationError
   , getSessionIds
   ) where

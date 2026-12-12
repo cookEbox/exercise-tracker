@@ -155,7 +155,7 @@ sessionCard model sessionId label = elClass DIV SessionPanelClass
           validationMessage <$> getValidationError sessionId exerciseRowId field model
         }
     dirty   = hasUnsavedChanges sessionId model
-    editing = hasWorkingCopy sessionId model
+    editing = canRevertSession sessionId model
     statusClass
       | dirty     = UnsavedStatusClass
       | otherwise = SavedStatusClass
