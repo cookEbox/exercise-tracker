@@ -19,6 +19,7 @@ import Text.Read (readMaybe)
 
 import Model.Types
 import Model.Validation (parseCount)
+import Data.Either (lefts)
 
 trimEnd :: String -> String
 trimEnd = dropWhileEnd isSpace
@@ -45,20 +46,26 @@ normaliseDraftSession session = session
     normaliseDraft draft =
       draft { nameDraft = trimEnd draft.nameDraft }
 
-parseExerciseDraft :: ExerciseDraft -> Either ExerciseError Exercise
-parseExerciseDraft draft = do
-  parsedSets <- first (ExerciseError SetsField) $
-    parseCount draft.setsDraft
-  parsedReps <- first (ExerciseError RepsField) $
-    parseCount draft.repsDraft
-
-  pure Exercise
-    { name        = draft.nameDraft
-    , sets        = parsedSets
-    , reps         = parsedReps
-    , intensity   = readMaybe draft.intensityDraft
-    , progression = draft.progressionDraft
-    }
+parseExerciseDraft :: ExerciseDraft -> Either [ExerciseError] Exercise
+parseExerciseDraft draft = 
+  case (parsedSets, parsedReps) of 
+    (Right sets, Right reps) 
+      -> Right $ save sets reps
+    _ -> Left errors
+  where
+    parsedSets = first (ExerciseError SetsField) $
+      parseCount draft.setsDraft
+    parsedReps = first (ExerciseError RepsField) $
+      parseCount draft.repsDraft
+    errors = lefts [parsedSets, parsedReps]
+    save sets reps = 
+      Exercise 
+        { name        = draft.nameDraft
+        , sets        = sets
+        , reps        = reps
+        , intensity   = readMaybe draft.intensityDraft
+        , progression = draft.progressionDraft
+        }
 
 renderExerciseDraft :: Exercise -> ExerciseDraft
 renderExerciseDraft exercise = ExerciseDraft
@@ -77,9 +84,9 @@ renderProgrammeDraft
   -> Map SessionId (Session ExerciseDraft)
 renderProgrammeDraft = Map.map renderSessionDraft
 
-parseSessionDraft :: SessionId -> Session ExerciseDraft -> Either SessionError (Session Exercise)
+parseSessionDraft :: SessionId -> Session ExerciseDraft -> Either [SessionError] (Session Exercise)
 parseSessionDraft sessionId session = Session <$> Map.traverseWithKey parseRow session.exercises
   where
     parseRow exerciseRowId draft =
-      first (SessionError sessionId exerciseRowId) 
+      first (fmap $ SessionError sessionId exerciseRowId) 
             (parseExerciseDraft draft)

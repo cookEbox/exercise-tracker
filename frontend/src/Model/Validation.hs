@@ -24,8 +24,8 @@ parseCount input
           | n > toInteger (maxBound :: Int) -> Left OutOfRange
           | otherwise                       -> Right . Just $ fromInteger n
 
-recordValidationError :: SessionError -> Model -> Model
-recordValidationError err model = model
+recordValidationError :: Model -> SessionError -> Model
+recordValidationError model err = model
   { validationErrors =
       Map.insert key err.exerciseError.reason model.validationErrors
   }

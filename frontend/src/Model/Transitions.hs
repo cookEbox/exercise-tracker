@@ -60,10 +60,10 @@ savePlan sessionId model =
   where
     saveDraft draft =
       case parseSessionDraft sessionId draft of
-        Left err ->
+        Left errs ->
           Transition
-            (recordValidationError err model)
-            [SessionSaveRejected Debug err]
+            (foldl' recordValidationError model errs)
+            (SessionSaveRejected Debug <$> errs)
 
         Right session ->
           Transition (commitSession session) [SessionSaved Info sessionId]
