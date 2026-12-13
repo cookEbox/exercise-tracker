@@ -89,16 +89,23 @@ planner model = elClass MAIN PlannerClass $
   [ el H1 ["Exercise Planner"]
   , elClass DIV PlannerToolbarClass
     [ elAttr BUTTON [onClick $ ChangePage Today] ["Today"]
-    , elClassAttr BUTTON PrimaryButtonClass 
+    , elClassAttr BUTTON PrimaryButtonClass
       [onClick AddSession] ["+ Add Session"]
     ]
   , elClass DIV SessionsGridClass sessions
-  ] 
-  where 
+  , elClassAttr BUTTON PrimaryButtonClass
+    [ onClick SaveAllPlans
+    , disabled $ not dirty
+    ] ["Save All"]
+  ]
+  where
+    sessionIds = getSessionIds model
     sessions =
       [ sessionCard model sessionId label
-      | (sessionId, label) <- zip (getSessionIds model) ['A' .. 'Z']
+      | (sessionId, label) <- zip sessionIds ['A' .. 'Z']
       ]
+    dirty = hasProgrammeChanges model
+
 
 sessionCard
   :: Model
@@ -126,10 +133,6 @@ sessionCard model sessionId label = elClass DIV SessionPanelClass
       , disabled $ not editing
       ] ["Cancel"]
 
-    , elClassAttr BUTTON PrimaryButtonClass
-      [ onClick  $ SavePlan sessionId
-      , disabled $ not dirty
-      ] ["Save"]
     ]
   ]
   where
@@ -154,8 +157,8 @@ sessionCard model sessionId label = elClass DIV SessionPanelClass
       , fieldError = \field ->
           validationMessage <$> getValidationError sessionId exerciseRowId field model
         }
-    dirty   = hasUnsavedChanges sessionId model
-    editing = canRevertSession sessionId model
+    dirty   = hasUnsavedChanges model sessionId
+    editing = canRevertSession model sessionId
     statusClass
       | dirty     = UnsavedStatusClass
       | otherwise = SavedStatusClass

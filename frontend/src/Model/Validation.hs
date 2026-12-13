@@ -5,6 +5,7 @@ module Model.Validation
   , refreshValidationError
   , clearSessionValidationErrors
   , clearExerciseValidationErrors
+  , parseIntensity
   ) where
 
 import Data.Char (isSpace)
@@ -78,3 +79,14 @@ clearExerciseValidationErrors sessionId exerciseRowId model = model
   where
     keepError (storedSessionId, storedExerciseRowId, _ ) _ =
       not (storedSessionId == sessionId && storedExerciseRowId == exerciseRowId)
+
+parseIntensity :: String -> Either ValidationError (Maybe Double)
+parseIntensity input
+  | all isSpace input = Right Nothing
+  | otherwise =
+      case readMaybe input of
+        Nothing -> Left InvalidNumber
+        Just n
+          | isNaN n      -> Left InvalidNumber
+          | isInfinite n -> Left OutOfRange
+          | otherwise    -> Right (Just n)

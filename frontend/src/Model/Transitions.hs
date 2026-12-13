@@ -49,32 +49,14 @@ updateExerciseReps newReps sessionId exerciseRowId model =
     updateReps exercise = exercise { repsDraft = newReps }
 
 updateExerciseIntensity :: String -> SessionId -> ExerciseRowId -> Model -> Model
-updateExerciseIntensity newIntense = updateExerciseDraft updateIntense
+updateExerciseIntensity newIntense sessionId exerciseRowId model =
+  case getExercise sessionId exerciseRowId model of
+    Nothing -> model
+    Just _ -> refreshValidationError sessionId exerciseRowId IntensityField
+      (parseIntensity newIntense) updatedModel
   where
-    updateIntense exercise = exercise { intensityDraft = newIntense }
-
-savePlan :: SessionId -> Model -> Transition Model ApplicationEvent
-savePlan sessionId model =
-  maybe (Transition model []) saveDraft $
-    Map.lookup sessionId model.workingCopy
-  where
-    saveDraft draft =
-      case parseSessionDraft sessionId draft of
-        Left errs ->
-          Transition
-            (foldl' recordValidationError model errs)
-            (SessionSaveRejected Debug <$> errs)
-
-        Right session ->
-          Transition (commitSession session) [SessionSaved Info sessionId]
-
-    commitSession session = clearSessionValidationErrors sessionId $
-      let savedSession = normaliseSession session
-      in model
-        { sessions = Map.insert sessionId savedSession model.sessions
-        , workingCopy = Map.insert sessionId
-            (renderSessionDraft savedSession) model.workingCopy
-        }
+    updatedModel = updateExerciseDraft updateIntensity sessionId exerciseRowId model
+    updateIntensity exercise = exercise { intensityDraft = newIntense }
 
 cancelPlan :: SessionId -> Model -> Model
 cancelPlan sessionId model = clearSessionValidationErrors sessionId $
@@ -101,7 +83,7 @@ addExercise sessionId model = model
           Just (rowId, _) -> ExerciseRowId (unExerciseRowId rowId + 1)
 
 deleteExercise :: SessionId -> ExerciseRowId -> Model -> Model
-deleteExercise sessionId exerciseRowId model 
+deleteExercise sessionId exerciseRowId model
   = clearExerciseValidationErrors sessionId exerciseRowId $
     model
       { workingCopy = Map.adjust deleteFromSession sessionId model.workingCopy
@@ -122,8 +104,25 @@ addSession model
   where
     sid = model.nextSessionId
 
-step :: Action -> Model -> Transition Model ApplicationEvent
-step (SavePlan sessionId) model = savePlan sessionId model
+saveAllPlans :: Model -> Transition Model [ApplicationEvent]
+saveAllPlans model =
+  case Map.null errors of
+    False -> Transition
+              (foldl' recordValidationError model allErrors)
+              (SessionSaveRejected Debug <$> allErrors)
+    True -> Transition (commitSessions successes) (SessionSaved Info <$> Map.keys successes)
+  where
+    (errors, successes) = Map.mapEitherWithKey parseSessionDraft model.workingCopy
+    allErrors = concat $ Map.elems errors
+    commitSessions sessions =
+      let savedSessions = Map.map normaliseSession sessions
+      in model
+        { sessions = savedSessions
+        , workingCopy = renderProgrammeDraft savedSessions
+        , validationErrors = Map.empty
+        }
+
+step :: Action -> Model -> Transition Model [ApplicationEvent]
 step (ChangePage page) model = withoutEvents
   model { currentView = page }
 step (CancelPlan sessionId) model = withoutEvents $
@@ -136,8 +135,9 @@ step (UpdateExerciseReps sessionId exerciseRowId newReps) model = withoutEvents 
   updateExerciseReps newReps sessionId exerciseRowId model
 step (UpdateExerciseIntensity sessionId exerciseRowId newIntense) model = withoutEvents $
   updateExerciseIntensity newIntense sessionId exerciseRowId model
-step (AddExercise sessionId) model = withoutEvents 
+step (AddExercise sessionId) model = withoutEvents
   $ addExercise sessionId model
-step (DeleteExercise sessionId exerciseRowId) model = withoutEvents $ 
+step (DeleteExercise sessionId exerciseRowId) model = withoutEvents $
   deleteExercise sessionId exerciseRowId model
 step AddSession model = withoutEvents $ addSession model
+step SaveAllPlans model = saveAllPlans model

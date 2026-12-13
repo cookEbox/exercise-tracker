@@ -51,8 +51,8 @@ getExerciseIntensity = getExerciseField intensityDraft
 getExerciseName :: SessionId -> ExerciseRowId -> Model -> String
 getExerciseName = getExerciseField nameDraft
 
-hasUnsavedChanges :: SessionId -> Model -> Bool
-hasUnsavedChanges sessionId model = case
+hasUnsavedChanges :: Model -> SessionId -> Bool
+hasUnsavedChanges model sessionId  = case
   (getSavedSession sessionId model, getSession sessionId model) of
     (Nothing, Nothing) -> False
     (Just _, Nothing)   -> True
@@ -61,8 +61,8 @@ hasUnsavedChanges sessionId model = case
       normaliseDraftSession working
         /= normaliseDraftSession (renderSessionDraft saved)
 
-canRevertSession :: SessionId -> Model -> Bool
-canRevertSession sessionId model = case
+canRevertSession :: Model -> SessionId -> Bool
+canRevertSession model sessionId = case
   (getSavedSession sessionId model, getSession sessionId model) of
     (Nothing, Nothing) -> False
     (Just _, Nothing)   -> True

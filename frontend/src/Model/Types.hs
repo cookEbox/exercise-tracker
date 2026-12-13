@@ -51,7 +51,6 @@ data Model = Model
 
 data Action
   = ChangePage              Page
-  | SavePlan                SessionId
   | UpdateExerciseName      SessionId ExerciseRowId String
   | UpdateExerciseSets      SessionId ExerciseRowId String
   | UpdateExerciseReps      SessionId ExerciseRowId String
@@ -60,6 +59,7 @@ data Action
   | AddExercise             SessionId
   | DeleteExercise          SessionId ExerciseRowId
   | AddSession
+  | SaveAllPlans
   deriving (Eq, Show)
 
 data ValidationError
@@ -95,7 +95,7 @@ data Exercise = Exercise
   { name        :: String
   , sets        :: Maybe Int
   , reps        :: Maybe Int
-  , intensity   :: Maybe Float
+  , intensity   :: Maybe Double
   , progression :: Maybe Progression
   } deriving (Eq, Show)
 
@@ -144,7 +144,7 @@ data SessionRecord = SessionRecord Int UTCTime
 data Workout exercise = Workout SessionRecord (Session exercise)
   deriving (Eq, Show)
 
-defaultSessionId :: SessionId 
+defaultSessionId :: SessionId
 defaultSessionId = SessionId 1
 
 emptyExercise :: Exercise

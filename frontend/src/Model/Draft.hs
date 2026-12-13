@@ -15,10 +15,9 @@ import Data.Bifunctor (first)
 import Data.List (dropWhileEnd)
 import Data.Map (Map)
 import Data.Map qualified as Map
-import Text.Read (readMaybe)
 
 import Model.Types
-import Model.Validation (parseCount)
+import Model.Validation (parseCount, parseIntensity)
 import Data.Either (lefts)
 
 trimEnd :: String -> String
@@ -47,23 +46,25 @@ normaliseDraftSession session = session
       draft { nameDraft = trimEnd draft.nameDraft }
 
 parseExerciseDraft :: ExerciseDraft -> Either [ExerciseError] Exercise
-parseExerciseDraft draft = 
-  case (parsedSets, parsedReps) of 
-    (Right sets, Right reps) 
-      -> Right $ save sets reps
+parseExerciseDraft draft =
+  case (parsedSets, parsedReps, parsedIntensity) of
+    (Right sets, Right reps, Right intensity)
+      -> Right $ save sets reps intensity
     _ -> Left errors
   where
     parsedSets = first (ExerciseError SetsField) $
       parseCount draft.setsDraft
     parsedReps = first (ExerciseError RepsField) $
       parseCount draft.repsDraft
-    errors = lefts [parsedSets, parsedReps]
-    save sets reps = 
-      Exercise 
+    parsedIntensity = first (ExerciseError IntensityField) $
+      parseIntensity draft.intensityDraft
+    errors = lefts [() <$ parsedSets, () <$ parsedReps, () <$ parsedIntensity]
+    save sets reps intensity =
+      Exercise
         { name        = draft.nameDraft
         , sets        = sets
         , reps        = reps
-        , intensity   = readMaybe draft.intensityDraft
+        , intensity   = intensity
         , progression = draft.progressionDraft
         }
 
@@ -85,8 +86,13 @@ renderProgrammeDraft
 renderProgrammeDraft = Map.map renderSessionDraft
 
 parseSessionDraft :: SessionId -> Session ExerciseDraft -> Either [SessionError] (Session Exercise)
-parseSessionDraft sessionId session = Session <$> Map.traverseWithKey parseRow session.exercises
+parseSessionDraft sessionId session =
+  case Map.null errors of
+    False -> Left allErrors
+    True  -> Right $ Session successes
   where
+    (errors, successes) = Map.mapEitherWithKey parseRow session.exercises
+    allErrors = concat $ Map.elems errors
     parseRow exerciseRowId draft =
-      first (fmap $ SessionError sessionId exerciseRowId) 
+      first (fmap $ SessionError sessionId exerciseRowId)
             (parseExerciseDraft draft)
