@@ -31,12 +31,12 @@ data ExerciseClass
   deriving (Eq, Show)
 
 instance CssClass ExerciseClass where
-  className AppClass                  = "app"
-  className DaysExerciseClass         = "days-exercise-class"
-  className ButtonGroupClass          = "button-group"
-  className PrimaryButtonClass        = "primary-button"
-  className SecondaryButtonClass      = "secondary-button"
-  className AddExerciseButtonClass    = "add-exercise-button"
+  className AppClass               = "app"
+  className DaysExerciseClass      = "days-exercise-class"
+  className ButtonGroupClass       = "button-group"
+  className PrimaryButtonClass     = "primary-button"
+  className SecondaryButtonClass   = "secondary-button"
+  className AddExerciseButtonClass = "add-exercise-button"
   className UndoButtonClass        = "undo-button"
   className DeleteButtonClass      = "delete-button"
   className ExerciseActionsClass   = "exercise-actions"

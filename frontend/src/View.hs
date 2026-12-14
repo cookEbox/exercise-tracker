@@ -74,7 +74,8 @@ viewer :: Day -> Model -> Miso.View () () Model Action
 viewer day _ = elClass MAIN AppClass
   [ el H1 ["Exercise Tracker"]
   , el P [txt $ "It is " <> show day.day <> " Yay!"]
-  , elAttr BUTTON [onClick $ ChangePage (Planner)] ["Planner"]
+  , elClassAttr BUTTON SecondaryButtonClass
+      [onClick $ ChangePage (Planner)] ["Planner"]
   , elClass TABLE DaysExerciseClass (sessionLayout [] emptyExerciseRowAttrs)
   ]
   where
@@ -88,7 +89,8 @@ planner :: Model -> Miso.View () () Model Action
 planner model = elClass MAIN PlannerClass $
   [ el H1 ["Exercise Planner"]
   , elClass DIV PlannerToolbarClass
-    [ elAttr BUTTON [onClick $ ChangePage Today] ["Today"]
+    [ elClassAttr BUTTON SecondaryButtonClass
+      [onClick $ ChangePage Today] ["Today"]
     , elClassAttr BUTTON SecondaryButtonClass
       [onClick AddSession] ["+ Add Session"]
     ]
