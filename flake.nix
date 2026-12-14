@@ -29,6 +29,7 @@
           name = "exercise-tracker-serve";
           runtimeInputs = [ pkgs.http-server ];
           text = ''
+            echo 'Open Exercise Tracker at http://127.0.0.1:8080/'
             exec http-server "${website}" -a 127.0.0.1 -p 8080 -c-1
           '';
         };
@@ -48,6 +49,7 @@
             runtimeInputs = with pkgs; [ coreutils nix modd devd rsync ];
             text = ''
               mkdir -p .watch
+              echo 'Open Exercise Tracker at http://127.0.0.1:8080/'
               exec modd --noconf -f ${config}
             '';
           };
