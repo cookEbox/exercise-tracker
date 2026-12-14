@@ -14,31 +14,54 @@ import General.Elements
 type Colour = Color
 
 data Theme = Theme
-  { pageBackground       :: Colour
-  , textColour           :: Colour
-  , accentColour         :: Colour
-  , inputBackground      :: Colour
-  , inputBorder          :: Colour
-  , accentTextColour     :: Colour
-  , unsavedColour        :: Colour
-  , primaryHoverColour   :: Colour
-  , secondaryHoverColour :: Colour
-  , errorColour          :: Colour
+  { pageBackground             :: Colour
+  , textColour                 :: Colour
+  , accentColour               :: Colour
+  , focusColour                :: Colour
+  , panelBackground            :: Colour
+  , panelBorder                :: Colour
+  , inputBackground            :: Colour
+  , inputBorder                :: Colour
+  , secondaryBackground        :: Colour
+  , secondaryBorder            :: Colour
+  , accentTextColour           :: Colour
+  , unsavedColour              :: Colour
+  , primaryHoverColour         :: Colour
+  , secondaryHoverColour       :: Colour
+  , destructiveHoverBackground :: Colour
+  , errorColour                :: Colour
   }
 
 defaultTheme :: Theme
 defaultTheme = Theme
-  { pageBackground       = hex @0xf6f8f6
-  , textColour           = hex @0x1d2b20
-  , accentColour         = hex @0x386641
-  , inputBackground      = hex @0xffffff
-  , inputBorder          = hex @0xcdd6ce
-  , accentTextColour     = hex @0xffffff
-  , unsavedColour        = hex @0x925b13
-  , primaryHoverColour   = hex @0x2b5234
-  , secondaryHoverColour = hex @0xe8efe8
-  , errorColour          = hex @0xb91c1c
+  { pageBackground             = hex @0xf6f8f6
+  , textColour                 = hex @0x1d2b20
+  , accentColour               = hex @0x386641
+  , focusColour                = hex @0x386641
+  , panelBackground            = hex @0xffffff
+  , panelBorder                = hex @0xcdd6ce
+  , inputBackground            = hex @0xffffff
+  , inputBorder                = hex @0xcdd6ce
+  , secondaryBackground        = hex @0xe8efe8
+  , secondaryBorder            = hex @0xcdd6ce
+  , accentTextColour           = hex @0xffffff
+  , unsavedColour              = hex @0x925b13
+  , primaryHoverColour         = hex @0x2b5234
+  , secondaryHoverColour       = hex @0xe8efe8
+  , destructiveHoverBackground = hex @0xffffff
+  , errorColour                = hex @0xb91c1c
   }
+
+iconButtonStyles :: Theme -> [Style]
+iconButtonStyles theme =
+  [ paddingXY 0.4 0.5
+  , width (WidthRem 2.25)
+  , fontSize 1.1
+  , textAlign TextCentre
+  , borderRadius (CSS.rem 0.6)
+  , backgroundColor theme.inputBackground
+  , borderColor theme.inputBorder
+  ]
 
 sheet :: Theme -> StyleSheet
 sheet theme = sheet_
@@ -76,6 +99,10 @@ sheet theme = sheet_
       , gap 1.5
       ]
 
+  , classRule ProgrammeActionsClass
+      [ margin 1.5 0
+      ]
+
     -- Session layout
   , classRule DaysExerciseClass
       [ borderCollapse Collapse
@@ -107,9 +134,9 @@ sheet theme = sheet_
       ]
 
   , selectorRule (classTagSelector DaysExerciseClass INPUT <: Focus)
-      [ borderColor theme.accentColour
+      [ borderColor theme.focusColour
       , outline 2 Solid
-      , outlineColor theme.accentColour
+      , outlineColor theme.focusColour
       ]
 
     -- Buttons
@@ -130,7 +157,7 @@ sheet theme = sheet_
       [ display Flex
       , justifyContent JustifyEnd
       , gap 0.5
-      , margin 1 0
+      , margin 0 0
       ]
 
   , classRule PrimaryButtonClass
@@ -140,7 +167,9 @@ sheet theme = sheet_
       ]
 
   , classRule SecondaryButtonClass
-      [ color theme.textColour
+      [ backgroundColor theme.secondaryBackground
+      , borderColor theme.secondaryBorder
+      , color theme.textColour
       ]
 
   , classRule AddExerciseButtonClass
@@ -174,27 +203,31 @@ sheet theme = sheet_
 
   , selectorRule (tagSelector BUTTON <: FocusVisible)
       [ outline 2 Solid
-      , outlineColor theme.accentColour
+      , outlineColor theme.focusColour
       ]
 
   , classRule ExerciseActionsClass
       [ width (WidthRem 2.5)
       ]
 
-  , classRule DeleteExerciseButtonClass
-      [ paddingXY 0.4 0.5
-      , width (WidthRem 2.25)
-      , fontSize 1.1
-      , borderRadius (CSS.rem 0.6)
-      , backgroundColor theme.inputBackground
-      , borderColor theme.inputBorder
-      , color theme.textColour
+  , classRule UndoButtonClass
+      (iconButtonStyles theme <> [color theme.accentColour])
+
+  , classRule DeleteButtonClass
+      (iconButtonStyles theme <> [color theme.textColour])
+
+  , selectorRule
+      (classSelector UndoButtonClass <: Enabled <: Hover)
+      [ backgroundColor theme.secondaryHoverColour
+      , borderColor theme.accentColour
+      , color theme.accentColour
       ]
 
   , selectorRule
-      (classSelector DeleteExerciseButtonClass <: Enabled <: Hover)
-      [ color theme.errorColour
+      (classSelector DeleteButtonClass <: Enabled <: Hover)
+      [ backgroundColor theme.destructiveHoverBackground
       , borderColor theme.errorColour
+      , color theme.errorColour
       ]
 
     -- Status indicators
@@ -208,10 +241,10 @@ sheet theme = sheet_
 
     -- Session heading
   , classRule SessionPanelClass
-      [ backgroundColor theme.inputBackground
+      [ backgroundColor theme.panelBackground
       , borderWidth (px 1)
       , borderStyle Solid
-      , borderColor theme.inputBorder
+      , borderColor theme.panelBorder
       , borderRadius (CSS.rem 1)
       , padding 1.25
       , minWidth (px 0)
@@ -228,19 +261,31 @@ sheet theme = sheet_
       , gap 1
       ]
 
-  , selectorRule (classTagSelector SessionHeaderClass H2)
+  , classRule SessionHeadingClass
+      [ display Flex
+      , alignItems Centre
+      , gap 1
+      ]
+
+  , classRule SessionActionsClass
+      [ display Flex
+      , alignItems Centre
+      , gap 0.25
+      ]
+
+  , selectorRule (classTagSelector SessionHeadingClass H2)
       [ fontSize 1.25
       , marginAll 0
       ]
 
-  , selectorRule (classTagSelector SessionHeaderClass P)
+  , selectorRule (classTagSelector SessionHeadingClass P)
       [ marginAll 0
       ]
 
   , classRule ValidationErrorClass
       [ color theme.errorColour
-      , fontSize 0.75
+      , fontSize 0.875
       , margin 0.25 0
-      , maxWidth 8
+      , maxWidth 12
       ]
   ]

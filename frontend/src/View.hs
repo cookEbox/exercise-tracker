@@ -41,7 +41,7 @@ exerciseRow exerciseRowId rowAttrs =
       case rowAttrs.deleteAction of
         Nothing -> []
         Just action ->
-          [ elClassAttr BUTTON DeleteExerciseButtonClass
+          [ elClassAttr BUTTON DeleteButtonClass
             [ onClick action
             , ariaLabel ("Delete exercise " <> Miso.ms (unExerciseRowId exerciseRowId))
             ] ["🗑︎"]
@@ -89,14 +89,22 @@ planner model = elClass MAIN PlannerClass $
   [ el H1 ["Exercise Planner"]
   , elClass DIV PlannerToolbarClass
     [ elAttr BUTTON [onClick $ ChangePage Today] ["Today"]
-    , elClassAttr BUTTON PrimaryButtonClass
+    , elClassAttr BUTTON SecondaryButtonClass
       [onClick AddSession] ["+ Add Session"]
     ]
   , elClass DIV SessionsGridClass sessions
-  , elClassAttr BUTTON PrimaryButtonClass
-    [ onClick SaveAllPlans
-    , disabled $ not dirty
-    ] ["Save All"]
+  , elClass DIV ProgrammeActionsClass
+    [ elClass DIV ButtonGroupClass
+      [ elClassAttr BUTTON SecondaryButtonClass
+        [ onClick CancelAll
+        , disabled $ not editing
+        ] ["Cancel All"]
+      , elClassAttr BUTTON PrimaryButtonClass
+        [ onClick SaveAllPlans
+        , disabled $ not dirty
+        ] ["Save All"]
+      ]
+    ]
   ]
   where
     sessionIds = getSessionIds model
@@ -104,7 +112,8 @@ planner model = elClass MAIN PlannerClass $
       [ sessionCard model sessionId label
       | (sessionId, label) <- zip sessionIds ['A' .. 'Z']
       ]
-    dirty = hasProgrammeChanges model
+    dirty   = hasProgrammeChanges model
+    editing = canRevertProgramme model
 
 
 sessionCard
@@ -114,11 +123,22 @@ sessionCard
   -> Miso.View () () Model Action
 sessionCard model sessionId label = elClass DIV SessionPanelClass
   [ elClass DIV SessionHeaderClass
-    [ el H2 [txt ("Session " <> [label])]
-    , elClass P statusClass
-      [ if dirty
-        then "○ Unsaved changes"
-        else "✓ All changes saved"
+    [ elClass DIV SessionHeadingClass
+      [ el H2 [txt ("Session " <> [label])]
+      , elClass P statusClass
+        [ if dirty
+          then "○ Unsaved changes"
+          else "✓ Saved"
+        ]
+      ]
+    , elClass DIV SessionActionsClass
+      [ elClassAttr BUTTON UndoButtonClass
+          [ onClick  $ CancelPlan sessionId
+          , disabled $ not editing
+          ] ["⟲"]
+      , elClassAttr BUTTON DeleteButtonClass
+          [ onClick $ DeleteSession sessionId
+          ] ["×"]
       ]
     ]
   , elClass DIV SessionTableClass
@@ -127,13 +147,6 @@ sessionCard model sessionId label = elClass DIV SessionPanelClass
     ]
   , elClassAttr BUTTON AddExerciseButtonClass
     [ onClick $ AddExercise sessionId ] ["+ add exercise"]
-  , elClass DIV ButtonGroupClass
-    [ elClassAttr BUTTON SecondaryButtonClass
-      [ onClick  $ CancelPlan sessionId
-      , disabled $ not editing
-      ] ["Cancel"]
-
-    ]
   ]
   where
     rowAttrs exerciseRowId = ExerciseRowAttrs

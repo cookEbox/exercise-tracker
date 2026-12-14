@@ -13,12 +13,16 @@ data ExerciseClass
   | PrimaryButtonClass
   | SecondaryButtonClass
   | AddExerciseButtonClass
-  | DeleteExerciseButtonClass
+  | UndoButtonClass
+  | DeleteButtonClass
   | ExerciseActionsClass
   | SavedStatusClass
   | UnsavedStatusClass
   | SessionPanelClass
   | SessionHeaderClass
+  | SessionHeadingClass
+  | SessionActionsClass
+  | ProgrammeActionsClass
   | ValidationErrorClass
   | PlannerClass
   | PlannerToolbarClass
@@ -33,14 +37,18 @@ instance CssClass ExerciseClass where
   className PrimaryButtonClass        = "primary-button"
   className SecondaryButtonClass      = "secondary-button"
   className AddExerciseButtonClass    = "add-exercise-button"
-  className DeleteExerciseButtonClass = "delete-exercise-button"
-  className ExerciseActionsClass      = "exercise-actions"
-  className SavedStatusClass          = "saved-status"
-  className UnsavedStatusClass        = "unsaved-status"
-  className SessionPanelClass         = "session-panel"
-  className SessionHeaderClass        = "session-header"
-  className ValidationErrorClass      = "validation-error"
-  className PlannerClass              = "planner"
-  className PlannerToolbarClass       = "planner-toolbar"
-  className SessionsGridClass         = "sessions-grid"
-  className SessionTableClass         = "session-table"
+  className UndoButtonClass        = "undo-button"
+  className DeleteButtonClass      = "delete-button"
+  className ExerciseActionsClass   = "exercise-actions"
+  className SavedStatusClass       = "saved-status"
+  className UnsavedStatusClass     = "unsaved-status"
+  className SessionPanelClass      = "session-panel"
+  className SessionHeaderClass     = "session-header"
+  className SessionHeadingClass    = "session-heading"
+  className SessionActionsClass    = "session-actions"
+  className ProgrammeActionsClass  = "programme-actions"
+  className ValidationErrorClass   = "validation-error"
+  className PlannerClass           = "planner"
+  className PlannerToolbarClass    = "planner-toolbar"
+  className SessionsGridClass      = "sessions-grid"
+  className SessionTableClass      = "session-table"

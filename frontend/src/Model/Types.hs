@@ -58,8 +58,10 @@ data Action
   | CancelPlan              SessionId
   | AddExercise             SessionId
   | DeleteExercise          SessionId ExerciseRowId
+  | DeleteSession           SessionId
   | AddSession
   | SaveAllPlans
+  | CancelAll
   deriving (Eq, Show)
 
 data ValidationError

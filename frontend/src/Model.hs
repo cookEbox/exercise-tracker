@@ -21,6 +21,7 @@ module Model
   , hasUnsavedChanges
   , canRevertSession
   , hasProgrammeChanges
+  , canRevertProgramme
   , getExerciseRows
   , getValidationError
   , getSessionIds

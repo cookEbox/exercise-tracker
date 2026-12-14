@@ -122,6 +122,18 @@ saveAllPlans model =
         , validationErrors = Map.empty
         }
 
+cancelAll :: Model -> Model 
+cancelAll model = model 
+  { workingCopy      = renderProgrammeDraft model.sessions
+  , validationErrors = Map.empty
+  }
+
+deleteSession :: SessionId -> Model -> Model 
+deleteSession sessionId model = 
+  clearSessionValidationErrors sessionId $ model
+    { workingCopy = Map.delete sessionId model.workingCopy 
+    }
+
 step :: Action -> Model -> Transition Model [ApplicationEvent]
 step (ChangePage page) model = withoutEvents
   model { currentView = page }
@@ -141,3 +153,5 @@ step (DeleteExercise sessionId exerciseRowId) model = withoutEvents $
   deleteExercise sessionId exerciseRowId model
 step AddSession model = withoutEvents $ addSession model
 step SaveAllPlans model = saveAllPlans model
+step CancelAll model = withoutEvents $ cancelAll model
+step (DeleteSession sessionId) model = withoutEvents $ deleteSession sessionId model

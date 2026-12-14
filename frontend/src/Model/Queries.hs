@@ -9,6 +9,7 @@ module Model.Queries
   , hasUnsavedChanges
   , canRevertSession
   , hasProgrammeChanges
+  , canRevertProgramme
   , getExerciseRows
   , getSessionIds
   ) where
@@ -74,6 +75,10 @@ hasProgrammeChanges :: Model -> Bool
 hasProgrammeChanges model =
   Map.map normaliseDraftSession (renderProgrammeDraft model.sessions)
     /= Map.map normaliseDraftSession model.workingCopy
+
+canRevertProgramme :: Model -> Bool
+canRevertProgramme model =
+  model.workingCopy /= renderProgrammeDraft model.sessions
 
 getExerciseRows :: SessionId -> Model -> [ExerciseRowId]
 getExerciseRows sessionId model =
