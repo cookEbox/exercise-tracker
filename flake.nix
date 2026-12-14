@@ -36,18 +36,24 @@
           '';
         };
 
-        watch = pkgs.writeShellApplication {
-          name = "exercise-tracker-watch";
-
-          runtimeInputs = [ pkgs.watchexec ];
-
-          text = ''
-            exec watchexec --restart \
-              --exts hs,cabal,nix,html \
-              -- nix run .#serve
-          '';
-
-        };
+        watch =
+          let
+            config = pkgs.writeText "modd.conf" ''
+              frontend/** flake.nix flake.lock {
+                prep: nix build -L '.#site' --out-link .watch/build >.watch/build.log 2>&1 || (cat .watch/build.log >&2; exit 1)
+                prep: rsync -rc --delete --chmod=u+w .watch/build/ .watch/site/
+                daemon: devd -m -q -p 8080 .watch/site
+              }
+            '';
+          in
+          pkgs.writeShellApplication {
+            name = "exercise-tracker-watch";
+            runtimeInputs = with pkgs; [ coreutils nix modd devd rsync ];
+            text = ''
+              mkdir -p .watch
+              exec modd --noconf -f ${config}
+            '';
+          };
 
         fix-whitespace = pkgs.writeShellApplication {
           name = "fix-whitespace";
