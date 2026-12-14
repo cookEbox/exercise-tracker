@@ -28,6 +28,7 @@ data ExerciseClass
   | PlannerToolbarClass
   | SessionsGridClass
   | SessionTableClass
+  | TopBannerClass
   deriving (Eq, Show)
 
 instance CssClass ExerciseClass where
@@ -52,3 +53,4 @@ instance CssClass ExerciseClass where
   className PlannerToolbarClass    = "planner-toolbar"
   className SessionsGridClass      = "sessions-grid"
   className SessionTableClass      = "session-table"
+  className TopBannerClass         = "top-banner"

@@ -9,6 +9,7 @@ module Model
   , ApplicationEvent(..)
   , ValidationError(..)
   , ExerciseField(..)
+  , ThemeId(..)
   , initialModel
   , step
   , getSession

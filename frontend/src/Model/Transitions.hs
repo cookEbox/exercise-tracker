@@ -155,3 +155,5 @@ step AddSession model = withoutEvents $ addSession model
 step SaveAllPlans model = saveAllPlans model
 step CancelAll model = withoutEvents $ cancelAll model
 step (DeleteSession sessionId) model = withoutEvents $ deleteSession sessionId model
+step (ChangeTheme theme) model = withoutEvents
+  model { selectedTheme = theme }

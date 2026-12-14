@@ -144,6 +144,14 @@ sheet theme = sheet_
       , padding 2
       ]
 
+  , classRule TopBannerClass
+      [ display Flex
+      , alignItems Centre
+      , justifyContent JustifyEnd
+      , paddingXY 0.75 2
+      , backgroundColor theme.panelBackground
+      ]
+
   , classRule PlannerClass
       [ maxWidth 90
       , marginAuto 3

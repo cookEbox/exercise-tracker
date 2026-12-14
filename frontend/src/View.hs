@@ -5,6 +5,9 @@ import Miso qualified
 import General.Elements
 import Library.View
 import Model
+import General.CSS (Theme, sheet, lightTheme, darkTheme, gruvboxLightTheme, gruvboxDarkTheme)
+import qualified Miso.CSS as CSS
+import qualified Miso.Html as Html
 
 data ExerciseRowAttrs model action = ExerciseRowAttrs
   { nameAttrs      :: [InputAttribute model action]
@@ -183,8 +186,37 @@ validationMessage InvalidNumber  = "Please enter a valid number."
 validationMessage MustBePositive = "Please enter a number greater than zero."
 validationMessage OutOfRange     = "The number entered is too large."
 
+themeFor :: ThemeId -> Theme
+themeFor Light        = lightTheme
+themeFor Dark         = darkTheme
+themeFor GruvboxLight = gruvboxLightTheme
+themeFor GruvboxDark  = gruvboxDarkTheme
+
+withStyleSheet
+  :: CSS.StyleSheet
+  -> Miso.View context props model action
+  -> Miso.View context props model action
+withStyleSheet stylesheet content =
+  el DIV
+    [ Html.style_ [] (CSS.renderStyleSheet stylesheet)
+    , content
+    ]
+
 view :: Model -> Miso.View () () Model Action
-view model = case model.currentView of
-  Planner -> planner model
-  Today   -> viewer model.today model
-  Page d  -> viewer d model
+view model = withStyleSheet (sheet $ themeFor model.selectedTheme) $
+  el DIV
+    [ elClass DIV TopBannerClass
+      [ elAttr BUTTON
+          [onClick $ ChangeTheme nextTheme]
+          ["Change Theme"]
+      ]
+    , case model.currentView of
+        Planner -> planner model
+        Today   -> viewer model.today model
+        Page d  -> viewer d model
+    ]
+  where
+    nextTheme =
+      case model.selectedTheme of
+        Light -> Dark
+        _     -> Light

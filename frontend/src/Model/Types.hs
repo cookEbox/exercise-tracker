@@ -17,6 +17,7 @@ module Model.Types
   , ApplicationEvent(..)
   , SessionRecord(..)
   , Workout(..)
+  , ThemeId(..)
   , defaultSessionId
   , emptyExercise
   , emptyExerciseDraft
@@ -46,11 +47,13 @@ data Model = Model
   , workingCopy      :: Map SessionId (Session ExerciseDraft)
   , validationErrors :: Map (SessionId, ExerciseRowId, ExerciseField) ValidationError
   , nextSessionId    :: SessionId
+  , selectedTheme    :: ThemeId
   , today            :: Day
   } deriving (Eq, Show)
 
 data Action
   = ChangePage              Page
+  | ChangeTheme             ThemeId
   | UpdateExerciseName      SessionId ExerciseRowId String
   | UpdateExerciseSets      SessionId ExerciseRowId String
   | UpdateExerciseReps      SessionId ExerciseRowId String
@@ -68,6 +71,13 @@ data ValidationError
   = InvalidNumber
   | MustBePositive
   | OutOfRange
+  deriving (Eq, Show)
+
+data ThemeId
+  = Light
+  | Dark
+  | GruvboxLight
+  | GruvboxDark
   deriving (Eq, Show)
 
 newtype Day = Day { day :: Int }
@@ -187,5 +197,6 @@ initialModel = Model
   , workingCopy      = Map.singleton defaultSessionId initialSessionDraft
   , validationErrors = Map.empty
   , nextSessionId    = SessionId 2
+  , selectedTheme    = Light
   , today            = Day 0
   }
