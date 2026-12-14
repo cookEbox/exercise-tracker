@@ -78,7 +78,7 @@ data ThemeId
   | Dark
   | GruvboxLight
   | GruvboxDark
-  deriving (Eq, Show)
+  deriving (Eq, Show, Enum, Bounded)
 
 newtype Day = Day { day :: Int }
   deriving (Eq, Show)

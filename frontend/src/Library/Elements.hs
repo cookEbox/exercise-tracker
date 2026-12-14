@@ -22,15 +22,21 @@ module Library.Elements
   , InputType(..)
   , inputType
   , size
-  , value
     -- * Form controls
   , CanDisable
   , disabled
+    -- * Value controls
+  , HasValue
+  , value
     -- * Accessibility
   , ariaLabel
     -- * Events
   , onInput
   , onClick
+  , CanChange 
+  , onChange 
+    -- * Selection 
+  , selected
   ) where
 
 import Miso (View)

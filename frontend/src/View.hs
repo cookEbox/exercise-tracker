@@ -192,6 +192,12 @@ themeFor Dark         = darkTheme
 themeFor GruvboxLight = gruvboxLightTheme
 themeFor GruvboxDark  = gruvboxDarkTheme
 
+themeLabel :: ThemeId -> String
+themeLabel Light        = "Light"
+themeLabel Dark         = "Dark"
+themeLabel GruvboxLight = "Gruvbox Light"
+themeLabel GruvboxDark  = "Gruvbox Dark"
+
 withStyleSheet
   :: CSS.StyleSheet
   -> Miso.View context props model action
@@ -206,17 +212,10 @@ view :: Model -> Miso.View () () Model Action
 view model = withStyleSheet (sheet $ themeFor model.selectedTheme) $
   el DIV
     [ elClass DIV TopBannerClass
-      [ elAttr BUTTON
-          [onClick $ ChangeTheme nextTheme]
-          ["Change Theme"]
+      [ autoDropDown themeLabel model.selectedTheme ChangeTheme
       ]
     , case model.currentView of
         Planner -> planner model
         Today   -> viewer model.today model
         Page d  -> viewer d model
     ]
-  where
-    nextTheme =
-      case model.selectedTheme of
-        Light -> Dark
-        _     -> Light

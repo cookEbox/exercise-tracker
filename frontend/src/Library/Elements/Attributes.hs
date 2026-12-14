@@ -13,15 +13,21 @@ module Library.Elements.Attributes
   , InputType(..)
   , inputType
   , size
-  , value
     -- * Form controls
   , CanDisable
   , disabled
+    -- * Value controls 
+  , HasValue
+  , value
     -- * Accessibility
   , ariaLabel
     -- * Events
   , onInput
   , onClick
+  , CanChange 
+  , onChange
+  -- * Selection 
+  , selected
   ) where
 
 import Miso (MisoString)
@@ -67,7 +73,7 @@ inputType val = Attribute $ P.type_ $ case val of
 size :: Int -> InputAttribute model action
 size = Attribute . P.size_ . Miso.ms
 
-value :: String -> InputAttribute model action
+value :: HasValue tag => String -> Attribute tag model action
 value = Attribute . P.value_ . pack
 
 class CanDisable (tag :: TagName)
@@ -88,3 +94,25 @@ onInput toAction =
 
 onClick :: action -> Attribute tag model action
 onClick = Attribute . Ev.onClick
+
+class HasValue (tag :: TagName)
+
+instance HasValue 'InputTag
+instance HasValue 'SelectTag
+instance HasValue 'OptionTag
+
+class CanChange (tag :: TagName)
+
+instance CanChange 'InputTag
+instance CanChange 'SelectTag
+instance CanChange 'TextareaTag
+
+onChange
+  :: CanChange tag
+  => (String -> action)
+  -> Attribute tag model action
+onChange toAction =
+  Attribute (Ev.onChange (toAction . unpack)) 
+
+selected :: Bool -> Attribute 'OptionTag model action
+selected = Attribute . boolProp "selected"

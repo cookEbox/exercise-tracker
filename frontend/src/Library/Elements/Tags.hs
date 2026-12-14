@@ -35,25 +35,29 @@ data TagName
   | RowTag
   | HeaderCellTag
   | TableCellTag
+  | SelectTag
+  | OptionTag
 
 data Tag (tag :: TagName) where
-  BODY     :: Tag 'BodyTag
-  MAIN     :: Tag 'MainTag
-  DIV      :: Tag 'DivTag
-  H1       :: Tag 'Heading1Tag
-  H2       :: Tag 'Heading2Tag
-  P        :: Tag 'ParagraphTag
-  BUTTON   :: Tag 'ButtonTag
-  STRONG   :: Tag 'StrongTag
-  TEXTAREA :: Tag 'TextareaTag
-  INPUT    :: Tag 'InputTag
-  LABEL    :: Tag 'LabelTag
-  TABLE    :: Tag 'TableTag
-  THEAD    :: Tag 'TableHeadTag
-  TBODY    :: Tag 'TableBodyTag
-  TR       :: Tag 'RowTag
-  TH       :: Tag 'HeaderCellTag
-  TD       :: Tag 'TableCellTag
+  BODY        :: Tag 'BodyTag
+  MAIN        :: Tag 'MainTag
+  DIV         :: Tag 'DivTag
+  H1          :: Tag 'Heading1Tag
+  H2          :: Tag 'Heading2Tag
+  P           :: Tag 'ParagraphTag
+  BUTTON      :: Tag 'ButtonTag
+  STRONG      :: Tag 'StrongTag
+  TEXTAREA    :: Tag 'TextareaTag
+  INPUT       :: Tag 'InputTag
+  LABEL       :: Tag 'LabelTag
+  TABLE       :: Tag 'TableTag
+  THEAD       :: Tag 'TableHeadTag
+  TBODY       :: Tag 'TableBodyTag
+  TR          :: Tag 'RowTag
+  TH          :: Tag 'HeaderCellTag
+  TD          :: Tag 'TableCellTag
+  SELECT      :: Tag 'SelectTag
+  OPTION      :: Tag 'OptionTag
 
 instance HtmlTag (Tag tag) where
   tagName BODY     = "body"
@@ -73,3 +77,5 @@ instance HtmlTag (Tag tag) where
   tagName TR       = "tr"
   tagName TH       = "th"
   tagName TD       = "td"
+  tagName SELECT   = "select"
+  tagName OPTION   = "option"
