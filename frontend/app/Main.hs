@@ -1,16 +1,30 @@
 module Main (main) where
 
+import Data.Maybe (fromMaybe)
+
 import qualified Miso
+import Miso.Storage (getLocalStorage)
+import Miso.String (unpack)
 
 import Library.Logging (Logger)
 import Library.Logging.Console (consoleLogger)
+import Library.Enum (enumFromShow)
+import General.Preferences (themeStorageKey)
 import Model
 import Update (update)
 import View (view)
 
-app :: Logger -> Miso.App Model Action
-app logger =
-  Miso.component initialModel (update logger) view
+app :: Logger -> Model -> Miso.App Model Action
+app logger model =
+  Miso.component model (update logger) view
+
+onLoad :: IO Model
+onLoad = do
+  stored <- getLocalStorage themeStorageKey
+  let theme = fromMaybe initialModel.selectedTheme $ stored >>= enumFromShow . unpack
+  pure (initialModel { selectedTheme = theme })
 
 main :: IO ()
-main = Miso.startApp Miso.defaultEvents (app consoleLogger)
+main = do
+  loadedModel <- onLoad
+  Miso.startApp Miso.defaultEvents $ app consoleLogger loadedModel
