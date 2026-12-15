@@ -1,16 +1,20 @@
 module Library.View where
 
 import Miso (View)
-import General.Elements 
-import Miso.String (ToMisoString)
+import Miso.CSS qualified as CSS
+import Miso.Html qualified as Html
+import Library.Elements
+import Library.Enum (enumValues)
 
-validationErrorsShow
-  :: ToMisoString message
-  => Maybe message
-  -> [Miso.View context props model action]
-validationErrorsShow Nothing = []
-validationErrorsShow (Just message) =
-  [elClass P ValidationErrorClass [txt message]]
+withStyleSheet
+  :: CSS.StyleSheet
+  -> Miso.View context props model action
+  -> Miso.View context props model action
+withStyleSheet stylesheet content =
+  el DIV
+    [ Html.style_ [] (CSS.renderStyleSheet stylesheet)
+    , content
+    ]
 
 dropDownFrom
   :: Eq a
@@ -43,4 +47,4 @@ autoDropDown
   -> (a -> action)
   -> Miso.View context props model action
 autoDropDown label =
-  dropDownFrom [(choice, label choice) | choice <- [minBound .. maxBound]]
+  dropDownFrom [(choice, label choice) | choice <- enumValues]

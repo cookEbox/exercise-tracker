@@ -5,9 +5,9 @@ import Miso qualified
 import General.Elements
 import Library.View
 import Model
-import General.CSS (Theme, sheet, lightTheme, darkTheme, gruvboxLightTheme, gruvboxDarkTheme)
-import qualified Miso.CSS as CSS
-import qualified Miso.Html as Html
+import General.CSS (sheet)
+import General.Theme (themeFor, themeLabel)
+import Miso.String (ToMisoString)
 
 data ExerciseRowAttrs model action = ExerciseRowAttrs
   { nameAttrs      :: [InputAttribute model action]
@@ -186,27 +186,13 @@ validationMessage InvalidNumber  = "Please enter a valid number."
 validationMessage MustBePositive = "Please enter a number greater than zero."
 validationMessage OutOfRange     = "The number entered is too large."
 
-themeFor :: ThemeId -> Theme
-themeFor Light        = lightTheme
-themeFor Dark         = darkTheme
-themeFor GruvboxLight = gruvboxLightTheme
-themeFor GruvboxDark  = gruvboxDarkTheme
-
-themeLabel :: ThemeId -> String
-themeLabel Light        = "Light"
-themeLabel Dark         = "Dark"
-themeLabel GruvboxLight = "Gruvbox Light"
-themeLabel GruvboxDark  = "Gruvbox Dark"
-
-withStyleSheet
-  :: CSS.StyleSheet
-  -> Miso.View context props model action
-  -> Miso.View context props model action
-withStyleSheet stylesheet content =
-  el DIV
-    [ Html.style_ [] (CSS.renderStyleSheet stylesheet)
-    , content
-    ]
+validationErrorsShow
+  :: ToMisoString message
+  => Maybe message
+  -> [Miso.View context props model action]
+validationErrorsShow Nothing = []
+validationErrorsShow (Just message) =
+  [elClass P ValidationErrorClass [txt message]]
 
 view :: Model -> Miso.View () () Model Action
 view model = withStyleSheet (sheet $ themeFor model.selectedTheme) $
