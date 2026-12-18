@@ -21,10 +21,13 @@ executable exercise-tracker
     , Library.Elements
     , Library.Elements.Attributes
     , Library.Elements.Internal
-    , Library.Elements.Icons
-    , Library.Elements.Parsers
     , Library.Elements.Tags
     , Library.Elements.Unsafe
+    , Library.SVG
+    , Library.SVG.Attributes
+    , Library.SVG.Icons
+    , Library.SVG.Parser
+    , Library.SVG.Path
     , Library.Enum
     , Library.Logging
     , Library.Logging.Console

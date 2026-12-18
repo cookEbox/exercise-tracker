@@ -4,7 +4,7 @@ import Miso qualified
 
 import General.Elements
 import Library.View
-import Library.Elements.Icons (undoSVG, closeSVG, paletteSVG, binSVG)
+import Library.SVG.Icons (undoSVG, closeSVG, paletteSVG, binSVG)
 import Model
 import General.CSS (sheet)
 import General.Theme (themeFor, themeLabel)

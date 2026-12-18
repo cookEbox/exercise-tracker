@@ -1,4 +1,4 @@
-module Library.Elements.Icons
+module Library.SVG.Icons
   ( paletteSVG
   , undoSVG
   , redoSVG
@@ -21,17 +21,17 @@ module Library.Elements.Icons
 
 import Miso (View)
 
-import Library.Elements (svg)
-import Library.Elements.Attributes
-  ( PaintType(..)
-  , SvgPathCommands(..)
+import Library.SVG
+  ( svg
+  , SvgTag(..)
+  , Paint(..)
+  , SvgPathCommand(..)
   , SvgPathComponents(Absolute)
   , cx, cy, r
   , width, height, viewBox
   , fill, stroke, strokeWidth
   , d
   )
-import Library.Elements.Tags (SvgTag(..))
 
 icon :: [View context props model action] -> View context props model action
 icon = svg SVG
@@ -43,7 +43,7 @@ icon = svg SVG
   , strokeWidth 1.8
   ]
 
-shape :: [SvgPathCommands] -> View context props model action
+shape :: [SvgPathCommand] -> View context props model action
 shape commands = svg PATH [d (Absolute <$> commands)] []
 
 circle :: Double -> Double -> Double -> View context props model action

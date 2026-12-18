@@ -1,4 +1,6 @@
-module Library.Elements.Parsers where
+module Library.SVG.Parser
+  ( parseSvgPath
+  ) where
 
 import Control.Monad (void)
 import Data.Char (toLower)
@@ -10,11 +12,11 @@ import Text.Megaparsec.Char.Lexer qualified as L
 
 import Miso.String (MisoString, unpack)
 
-import Library.Elements.Attributes
-  ( SvgPathCommands(..)
+import Library.SVG.Path
+  ( SvgPathCommand(..)
   , SvgPathComponents(..)
   , SvgPathComponent
-  , SvgPath, Flag(..)
+  , SvgPath, ArcFlag(..)
   )
 
 type Parser = Parsec Void String
@@ -57,25 +59,25 @@ parseNumber = do
 nextNumber :: Parser Double
 nextNumber = argumentSeparator *> parseNumber
 
-parseFlag :: Parser Flag
+parseFlag :: Parser ArcFlag
 parseFlag = lexeme $
       (Off <$ char '0')
   <|> (On  <$ char '1')
 
-nextFlag :: Parser Flag
+nextFlag :: Parser ArcFlag
 nextFlag = argumentSeparator *> parseFlag
 
 parseCommandLetter
   :: Char
-  -> Parser (SvgPathCommands -> SvgPathComponent)
+  -> Parser (SvgPathCommand -> SvgPathComponent)
 parseCommandLetter letter = lexeme $
       (Absolute <$ char letter)
   <|> (Relative <$ char (toLower letter))
 
 parseCommandGroups
   :: Char
-  -> Parser SvgPathCommands
-  -> Parser SvgPathCommands
+  -> Parser SvgPathCommand
+  -> Parser SvgPathCommand
   -> Parser SvgPath
 parseCommandGroups letter first following = do
   wrap     <- parseCommandLetter letter
@@ -83,7 +85,7 @@ parseCommandGroups letter first following = do
   repeated <- many (argumentSeparator *> following)
   pure $ map wrap (initial : repeated)
 
-repeatCommand :: Char -> Parser SvgPathCommands -> Parser SvgPath
+repeatCommand :: Char -> Parser SvgPathCommand -> Parser SvgPath
 repeatCommand letter args = parseCommandGroups letter args args
 
 parseMove :: Parser SvgPath
