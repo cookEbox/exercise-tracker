@@ -21,6 +21,8 @@ executable exercise-tracker
     , Library.Elements
     , Library.Elements.Attributes
     , Library.Elements.Internal
+    , Library.Elements.Icons
+    , Library.Elements.Parsers
     , Library.Elements.Tags
     , Library.Elements.Unsafe
     , Library.Enum
@@ -36,7 +38,9 @@ executable exercise-tracker
   build-depends:
       base >=4.18 && <5
     , containers
+    , megaparsec >=9.7.0 && <10
     , miso >=1.15 && <1.16
+    , scientific
     , text
     , time
   default-language: Haskell2010

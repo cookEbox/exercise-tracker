@@ -10,10 +10,11 @@ import General.Theme
 
 iconButtonStyles :: [Style]
 iconButtonStyles =
-  [ paddingXY 0.4 0.5
+  [ display Flex
+  , alignItems Centre
+  , justifyContent JustifyCentre
+  , padding 0.4
   , width (WidthRem 2.25)
-  , fontSize 1.1
-  , textAlign TextCentre
   , borderRadius (CSS.rem 0.6)
   ]
 

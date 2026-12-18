@@ -37,6 +37,8 @@ module Library.Elements
   , onChange 
     -- * Selection 
   , selected
+    -- * SVG 
+  , svg
   ) where
 
 import Miso (View)
@@ -46,8 +48,8 @@ import Miso.Html.Element qualified as El
 import Miso.Html.Property qualified as P
 
 import Library.Elements.Attributes
-import Library.Elements.Internal (Attribute(..), unwrapAttribute)
-import Library.Elements.Tags (Tag(..), HtmlTag(..), CssClass(..))
+import Library.Elements.Internal (Attribute(..), unwrapAttribute, SvgAttribute, unwrapSvgAttribute)
+import Library.Elements.Tags (Tag(..), HtmlTag(..), CssClass(..), SvgTag, svgTagName)
 
 elAttr
   :: Tag tag
@@ -86,3 +88,18 @@ shown = Miso.text . Miso.ms . show
 
 txt :: ToMisoString str => str -> Miso.View context props model action
 txt = Miso.text . Miso.ms
+
+nodeSvg 
+  :: Miso.MisoString 
+  -> [Miso.Attribute model action] 
+  -> [View context props model action] 
+  -> View context props model action
+nodeSvg = Miso.node Miso.SVG
+
+svg 
+  :: SvgTag tag 
+  -> [SvgAttribute tag model action] 
+  -> [View context props model action] 
+  -> View context props model action
+svg tag attrs = 
+  nodeSvg (svgTagName tag) (map unwrapSvgAttribute attrs)

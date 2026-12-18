@@ -4,6 +4,7 @@ import Miso qualified
 
 import General.Elements
 import Library.View
+import Library.Elements.Icons (undoSVG, closeSVG, paletteSVG, binSVG)
 import Model
 import General.CSS (sheet)
 import General.Theme (themeFor, themeLabel)
@@ -47,7 +48,7 @@ exerciseRow exerciseRowId rowAttrs =
           [ elClassAttr BUTTON DeleteButtonClass
             [ onClick action
             , ariaLabel ("Delete exercise " <> Miso.ms (unExerciseRowId exerciseRowId))
-            ] ["🗑︎"]
+            ] [binSVG]
           ]
 
 sessionLayout
@@ -140,10 +141,12 @@ sessionCard model sessionId label = elClass DIV SessionPanelClass
       [ elClassAttr BUTTON UndoButtonClass
           [ onClick  $ CancelPlan sessionId
           , disabled $ not editing
-          ] ["⟲"]
+          , ariaLabel ("Revert changes to session " <> Miso.ms [label])
+          ] [undoSVG]
       , elClassAttr BUTTON DeleteButtonClass
           [ onClick $ DeleteSession sessionId
-          ] ["×"]
+          , ariaLabel ("Delete session " <> Miso.ms [label])
+          ] [closeSVG]
       ]
     ]
   , elClass DIV SessionTableClass
@@ -198,7 +201,8 @@ view :: Model -> Miso.View () () Model Action
 view model = withStyleSheet (sheet $ themeFor model.selectedTheme) $
   el DIV
     [ elClass DIV TopBannerClass
-      [ autoDropDown themeLabel model.selectedTheme ChangeTheme
+      [ paletteSVG
+      , autoDropDown themeLabel model.selectedTheme ChangeTheme
       ]
     , case model.currentView of
         Planner -> planner model
