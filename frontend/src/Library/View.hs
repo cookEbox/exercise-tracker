@@ -3,7 +3,7 @@ module Library.View where
 import Miso (View)
 import Miso.CSS qualified as CSS
 import Miso.Html qualified as Html
-import Library.Elements
+import Library.HTML
 import Library.Enum (enumValues)
 
 withStyleSheet

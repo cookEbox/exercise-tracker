@@ -18,16 +18,18 @@ executable exercise-tracker
     , View
     , Library.CSS
     , Library.CSS.Selectors
-    , Library.Elements
-    , Library.Elements.Attributes
-    , Library.Elements.Internal
-    , Library.Elements.Tags
-    , Library.Elements.Unsafe
+    , Library.HTML
+    , Library.HTML.Attributes
+    , Library.HTML.Internal
+    , Library.HTML.Tags
+    , Library.HTML.Unsafe
     , Library.SVG
     , Library.SVG.Attributes
     , Library.SVG.Icons
+    , Library.SVG.Internal
     , Library.SVG.Parser
     , Library.SVG.Path
+    , Library.SVG.Tags
     , Library.Enum
     , Library.Logging
     , Library.Logging.Console

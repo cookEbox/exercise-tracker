@@ -1,10 +1,10 @@
-module Library.Elements.Unsafe
+module Library.HTML.Unsafe
   (unsafeAttributes)
   where
 
 import Miso qualified as Miso
 
-import Library.Elements.Internal (Attribute(..))
+import Library.HTML.Internal (Attribute(..))
 
 -- | Bypass tag-to-attribute compatibility checks for exceptional use and
 -- prototyping. This does not imply memory unsafety; migrate to typed

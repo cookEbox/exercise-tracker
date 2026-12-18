@@ -1,10 +1,10 @@
 module General.Elements
-  ( module Library.Elements
+  ( module Library.HTML
   , ExerciseClass(..)
   )
   where
 
-import Library.Elements
+import Library.HTML
 
 data ExerciseClass
   = AppClass

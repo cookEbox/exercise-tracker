@@ -19,8 +19,8 @@ module Library.SVG
 import Miso (View)
 import Miso qualified as Miso
 
-import Library.Elements.Internal (unwrapSvgAttribute)
-import Library.Elements.Tags (SvgTagName(..), SvgTag(..), svgTagName)
+import Library.SVG.Internal (unwrapSvgAttribute)
+import Library.SVG.Tags (SvgTagName(..), SvgTag(..), svgTagName)
 import Library.SVG.Attributes
   ( SvgAttribute
   , Paint(..)

@@ -2,29 +2,14 @@
 {-# LANGUAGE GADTs         #-}
 {-# LANGUAGE KindSignatures #-}
 
-module Library.Elements.Tags
+module Library.HTML.Tags
   ( TagName(..)
   , Tag(..)
   , HtmlTag(..)
   , CssClass(..)
-  , SvgTagName(..)
-  , SvgTag(..)
-  , svgTagName
   ) where
 
 import Miso (MisoString)
-
-data SvgTagName 
-  = SvgTag
-  | SvgCircleTag
-  | SvgEllipseTag
-  | SvgPathTag
-
-data SvgTag (tag :: SvgTagName) where 
-  SVG     :: SvgTag 'SvgTag
-  CIRCLE  :: SvgTag 'SvgCircleTag
-  ELLIPSE :: SvgTag 'SvgEllipseTag
-  PATH    :: SvgTag 'SvgPathTag
 
 class HtmlTag a where
   tagName :: a -> MisoString
@@ -95,8 +80,3 @@ instance HtmlTag (Tag tag) where
   tagName SELECT   = "select"
   tagName OPTION   = "option"
 
-svgTagName :: SvgTag tag -> MisoString
-svgTagName SVG     = "svg"
-svgTagName CIRCLE  = "circle"
-svgTagName ELLIPSE = "ellipse"
-svgTagName PATH    = "path"

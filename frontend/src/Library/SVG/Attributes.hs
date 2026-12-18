@@ -7,7 +7,6 @@
 module Library.SVG.Attributes
   ( SvgAttribute
   , Paint(..)
-  , HasCentre
   , cx, cy, r, rx, ry
   , width, height, viewBox
   , fill, stroke, strokeWidth
@@ -21,8 +20,8 @@ import Miso.Svg.Property qualified as SP
 
 import Data.Foldable (Foldable(toList))
 
-import Library.Elements.Internal (SvgAttribute (SvgAttribute))
-import Library.Elements.Tags (SvgTagName(..))
+import Library.SVG.Internal (SvgAttribute (SvgAttribute))
+import Library.SVG.Tags (SvgTagName(..))
 import Library.SVG.Path (SvgPath, renderSvgPath)
 
 data Four a = Four a a a a deriving (Functor, Foldable)

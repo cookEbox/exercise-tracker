@@ -2,7 +2,7 @@
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE KindSignatures    #-}
 
-module Library.Elements.Attributes
+module Library.HTML.Attributes
   ( -- * Attribute types
     Attribute
   , InputAttribute
@@ -37,8 +37,8 @@ import Miso qualified as Miso
 import Miso.Html.Event qualified as Ev
 import Miso.Html.Property qualified as P
 
-import Library.Elements.Internal (Attribute(..), InputAttribute)
-import Library.Elements.Tags (TagName(..))
+import Library.HTML.Internal (Attribute(..), InputAttribute)
+import Library.HTML.Tags (TagName(..))
 
 data Scope
   = ColumnScope

@@ -1,4 +1,4 @@
-module Library.Elements
+module Library.HTML
   ( -- * HTML tags
     Tag(..)
   , HtmlTag(..)
@@ -37,8 +37,6 @@ module Library.Elements
   , onChange 
     -- * Selection 
   , selected
-    -- * SVG 
-  , svg
   ) where
 
 import Miso (View)
@@ -47,10 +45,9 @@ import Miso qualified as Miso
 import Miso.Html.Element qualified as El
 import Miso.Html.Property qualified as P
 
-import Library.Elements.Attributes
-import Library.Elements.Internal (Attribute(..), unwrapAttribute)
-import Library.Elements.Tags (Tag(..), HtmlTag(..), CssClass(..))
-import Library.SVG (svg)
+import Library.HTML.Attributes
+import Library.HTML.Internal (Attribute(..), unwrapAttribute)
+import Library.HTML.Tags (Tag(..), HtmlTag(..), CssClass(..))
 
 elAttr
   :: Tag tag

@@ -14,7 +14,7 @@ import Miso.CSS    (Style, Styles)
 import Miso.CSS    qualified as Base
 import Miso.String (MisoString)
 
-import Library.Elements.Tags (HtmlTag(..), CssClass(..))
+import Library.HTML.Tags (HtmlTag(..), CssClass(..))
 
 newtype Selector = Selector MisoString
   deriving (Eq, Show)

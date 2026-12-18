@@ -2,17 +2,15 @@
 {-# LANGUAGE KindSignatures #-}
 {-# LANGUAGE RoleAnnotations #-}
 
-module Library.Elements.Internal
+module Library.HTML.Internal
   ( Attribute(..)
   , InputAttribute
   , unwrapAttribute
-  , SvgAttribute(..)
-  , unwrapSvgAttribute
   ) where
 
 import Miso qualified as Miso
 
-import Library.Elements.Tags (TagName(InputTag), SvgTagName)
+import Library.HTML.Tags (TagName(InputTag))
 
 type role Attribute nominal nominal nominal
 
@@ -23,12 +21,4 @@ type InputAttribute model action = Attribute 'InputTag model action
 
 unwrapAttribute :: Attribute tag model action -> Miso.Attribute model action
 unwrapAttribute (Attribute attr) = attr
-
-type role SvgAttribute nominal nominal nominal
-
-newtype SvgAttribute (tag :: SvgTagName) model action =
-  SvgAttribute (Miso.Attribute model action)
-
-unwrapSvgAttribute :: SvgAttribute tag model action -> Miso.Attribute model action
-unwrapSvgAttribute (SvgAttribute attr) = attr
 
