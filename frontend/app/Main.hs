@@ -21,8 +21,12 @@ app logger model =
 onLoad :: IO Model
 onLoad = do
   stored <- getLocalStorage themeStorageKey
-  let theme = fromMaybe initialModel.selectedTheme $ stored >>= enumFromShow . unpack
-  pure (initialModel { selectedTheme = theme })
+  let theme = fromMaybe initialModel.preferences.selectedTheme $ stored >>= enumFromShow . unpack
+  pure (initialModel
+    { preferences = initialModel.preferences
+        { selectedTheme = theme
+        }
+    })
 
 main :: IO ()
 main = do

@@ -1,5 +1,9 @@
 module Model.Types
   ( Model(..)
+  , Programme(..)
+  , PlannerState(..)
+  , TrackerState(..)
+  , Preferences(..)
   , SessionId(..)
   , ExerciseRowId(..)
   , Action(..)
@@ -18,12 +22,20 @@ module Model.Types
   , SessionRecord(..)
   , Workout(..)
   , ThemeId(..)
+  , Load(..)
+  , SetOutcome(..)
+  , ExerciseOutcome(..)
+  , SessionOutcome(..)
   , defaultSessionId
   , emptyExercise
   , emptyExerciseDraft
   , emptySession
   , initialSession
   , initialModel
+  , initialProgramme
+  , initialPlannerState
+  , initialPreferences
+  , initialTrackerState
   , initialSessionDraft
   ) where
 
@@ -42,13 +54,27 @@ newtype ExerciseRowId = ExerciseRowId
   } deriving (Eq, Ord, Show)
 
 data Model = Model
-  { currentView      :: Page
-  , sessions         :: Map SessionId (Session Exercise)
-  , workingCopy      :: Map SessionId (Session ExerciseDraft)
+  { currentView :: Page
+  , programme   :: Programme
+  , planner     :: PlannerState
+  , tracker     :: TrackerState
+  , preferences :: Preferences
+  , today       :: Day
+  } deriving (Eq, Show)
+
+data Programme = Programme
+  { sessions        :: Map SessionId (Session Exercise)
+  , sessionSequence :: [SessionId]
+  , nextSessionId   :: SessionId
+  } deriving (Eq, Show)
+
+data PlannerState = PlannerState
+  { workingCopy      :: Map SessionId (Session ExerciseDraft)
   , validationErrors :: Map (SessionId, ExerciseRowId, ExerciseField) ValidationError
-  , nextSessionId    :: SessionId
-  , selectedTheme    :: ThemeId
-  , today            :: Day
+  } deriving (Eq, Show)
+
+data Preferences = Preferences
+  { selectedTheme :: ThemeId
   } deriving (Eq, Show)
 
 data Action
@@ -190,13 +216,59 @@ initialSessionDraft = Session $ Map.fromList
 initialSession :: Session Exercise
 initialSession = fmap (const emptyExercise) initialSessionDraft
 
+data Load = BodyWeight Double | ExternalWeight Double deriving (Eq, Show)
+
+data SetOutcome = Performed Int Load | Failed Load | NotAttempted deriving (Eq, Show)
+
+data ExerciseOutcome = ExerciseOutcome
+  { prescribed :: Exercise
+  , outcome    :: [SetOutcome]
+  } deriving (Eq, Show)
+
+data SessionOutcome = SessionOutcome
+  { sessionId     :: SessionId
+  , sessionChar   :: Char
+  , datePerformed :: UTCTime
+  , dateRecorded  :: UTCTime
+  , outcome       :: Session ExerciseOutcome
+  } deriving (Eq, Show)
+
+data TrackerState = TrackerState
+  { currentSession :: Maybe SessionId
+  , sessionHistory :: [SessionOutcome]
+  -- , workoutInProgress
+  } deriving (Eq, Show)
+
+initialTrackerState :: TrackerState
+initialTrackerState = TrackerState
+  { currentSession = Nothing
+  , sessionHistory = []
+  }
+
+initialProgramme :: Programme
+initialProgramme = Programme
+  { sessions        = Map.singleton defaultSessionId initialSession
+  , sessionSequence = []
+  , nextSessionId   = SessionId 2
+  }
+
+initialPlannerState :: PlannerState
+initialPlannerState = PlannerState
+  { workingCopy      = Map.singleton defaultSessionId initialSessionDraft
+  , validationErrors = Map.empty
+  }
+
+initialPreferences :: Preferences
+initialPreferences = Preferences
+  { selectedTheme = Light
+  }
+
 initialModel :: Model
 initialModel = Model
-  { currentView      = Today
-  , sessions         = Map.singleton defaultSessionId initialSession
-  , workingCopy      = Map.singleton defaultSessionId initialSessionDraft
-  , validationErrors = Map.empty
-  , nextSessionId    = SessionId 2
-  , selectedTheme    = Light
-  , today            = Day 0
+  { currentView = Today
+  , programme   = initialProgramme
+  , planner     = initialPlannerState
+  , tracker     = initialTrackerState
+  , preferences = initialPreferences
+  , today       = Day 0
   }

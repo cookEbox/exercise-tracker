@@ -27,8 +27,10 @@ parseCount input
 
 recordValidationError :: Model -> SessionError -> Model
 recordValidationError model err = model
-  { validationErrors =
-      Map.insert key err.exerciseError.reason model.validationErrors
+  { planner = model.planner
+      { validationErrors =
+          Map.insert key err.exerciseError.reason model.planner.validationErrors
+      }
   }
   where
     key =
@@ -44,7 +46,7 @@ getValidationError
   -> Model
   -> Maybe ValidationError
 getValidationError sessionId exerciseRowId field model =
-  Map.lookup (sessionId, exerciseRowId, field) model.validationErrors
+  Map.lookup (sessionId, exerciseRowId, field) model.planner.validationErrors
 
 refreshValidationError
   :: SessionId
@@ -54,8 +56,10 @@ refreshValidationError
   -> Model
   -> Model
 refreshValidationError sessionId exerciseRowId field result model = model
-  { validationErrors =
-      Map.update refresh key model.validationErrors
+  { planner = model.planner
+      { validationErrors =
+          Map.update refresh key model.planner.validationErrors
+      }
   }
   where
     key = (sessionId, exerciseRowId, field)
@@ -65,16 +69,20 @@ refreshValidationError sessionId exerciseRowId field result model = model
 
 clearSessionValidationErrors :: SessionId -> Model -> Model
 clearSessionValidationErrors sessionId model = model
-  { validationErrors =
-      Map.filterWithKey keepError model.validationErrors
+  { planner = model.planner
+      { validationErrors =
+          Map.filterWithKey keepError model.planner.validationErrors
+      }
   }
   where
     keepError (storedSessionId, _, _) _ = storedSessionId /= sessionId
 
 clearExerciseValidationErrors :: SessionId -> ExerciseRowId -> Model -> Model
 clearExerciseValidationErrors sessionId exerciseRowId model = model
-  { validationErrors =
-      Map.filterWithKey keepError model.validationErrors
+  { planner = model.planner
+      { validationErrors =
+          Map.filterWithKey keepError model.planner.validationErrors
+      }
   }
   where
     keepError (storedSessionId, storedExerciseRowId, _ ) _ =

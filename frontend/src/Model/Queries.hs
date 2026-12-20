@@ -21,11 +21,11 @@ import Model.Draft
 
 getSavedSession :: SessionId -> Model -> Maybe (Session Exercise)
 getSavedSession sessionId model =
-  Map.lookup sessionId model.sessions
+  Map.lookup sessionId model.programme.sessions
 
 getSession :: SessionId -> Model -> Maybe (Session ExerciseDraft)
 getSession sessionId model =
-  Map.lookup sessionId model.workingCopy
+  Map.lookup sessionId model.planner.workingCopy
 
 getExercise :: SessionId -> ExerciseRowId -> Model -> Maybe ExerciseDraft
 getExercise sessionId exerciseRowId model =
@@ -73,16 +73,16 @@ canRevertSession model sessionId = case
 
 hasProgrammeChanges :: Model -> Bool
 hasProgrammeChanges model =
-  Map.map normaliseDraftSession (renderProgrammeDraft model.sessions)
-    /= Map.map normaliseDraftSession model.workingCopy
+  Map.map normaliseDraftSession (renderProgrammeDraft model.programme.sessions)
+    /= Map.map normaliseDraftSession model.planner.workingCopy
 
 canRevertProgramme :: Model -> Bool
 canRevertProgramme model =
-  model.workingCopy /= renderProgrammeDraft model.sessions
+  model.planner.workingCopy /= renderProgrammeDraft model.programme.sessions
 
 getExerciseRows :: SessionId -> Model -> [ExerciseRowId]
 getExerciseRows sessionId model =
   maybe [] (Map.keys . exercises) (getSession sessionId model)
 
 getSessionIds :: Model -> [SessionId]
-getSessionIds model = Map.keys model.workingCopy
+getSessionIds model = Map.keys model.planner.workingCopy

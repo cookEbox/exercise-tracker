@@ -5,7 +5,7 @@ import Miso qualified
 import General.Elements
 import Library.View
 import Library.SVG.Icons (undoSVG, closeSVG, paletteSVG, binSVG)
-import Model
+import Model hiding (planner)
 import General.CSS (sheet)
 import General.Theme (themeFor, themeLabel)
 import Miso.String (ToMisoString)
@@ -198,11 +198,11 @@ validationErrorsShow (Just message) =
   [elClass P ValidationErrorClass [txt message]]
 
 view :: Model -> Miso.View () () Model Action
-view model = withStyleSheet (sheet $ themeFor model.selectedTheme) $
+view model = withStyleSheet (sheet $ themeFor model.preferences.selectedTheme) $
   el DIV
     [ elClass DIV TopBannerClass
       [ paletteSVG
-      , autoDropDown themeLabel model.selectedTheme ChangeTheme
+      , autoDropDown themeLabel model.preferences.selectedTheme ChangeTheme
       ]
     , case model.currentView of
         Planner -> planner model

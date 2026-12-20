@@ -1,5 +1,9 @@
 module Model
   ( Model(..)
+  , Programme(..)
+  , PlannerState(..)
+  , TrackerState(..)
+  , Preferences(..)
   , SessionId(..)
   , ExerciseRowId(..)
   , Action(..)
@@ -11,6 +15,10 @@ module Model
   , ExerciseField(..)
   , ThemeId(..)
   , initialModel
+  , initialProgramme
+  , initialPlannerState
+  , initialPreferences
+  , initialTrackerState
   , step
   , getSession
   , getSavedSession
