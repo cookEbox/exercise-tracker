@@ -65,11 +65,11 @@ sheet theme = sheet_
       , padding 2
       ]
 
-  , selectorRule 
-      (classSelector PlannerClass <: Has 
-        (classSelector SessionPanelClass <: OnlyChild)
-      )
-      [ maxWidth 44.25
+  , classRule PlannerClass
+      [ width FitContent
+      , wrappingMaxWidth 44.25 1.5 2
+      , marginAuto 3
+      , padding 2
       ]
 
   , classRule PlannerToolbarClass
@@ -81,8 +81,8 @@ sheet theme = sheet_
       ]
 
   , classRule SessionsGridClass
-      [ display Grid
-      , autoFitColumns 42
+      [ display Flex
+      , flexWrap "wrap"
       , gap 1.5
       ]
 
@@ -228,6 +228,8 @@ sheet theme = sheet_
       , borderRadius (CSS.rem 1)
       , padding 1.25
       , minWidth (px 0)
+      , width (WidthRem 44.25)
+      , boxSizing "border-box"
       ]
 
   , classRule SessionTableClass

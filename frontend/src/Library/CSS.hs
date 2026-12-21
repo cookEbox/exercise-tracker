@@ -17,7 +17,7 @@ module Library.CSS
   , VerticalAlignment(..), verticalAlign
   , Justification(..), justifyContent
   , autoFitColumns, horizontalScroll
-  , autoFillColumns
+  , autoFillColumns, wrappingMaxWidth
     -- * Spacing and dimensions
   , gap, padding, paddingXY, margin, fontWeight
   , marginAll, marginAuto, maxWidth, fontSize
@@ -242,3 +242,19 @@ autoFillColumns minimumWidth =
 
 horizontalScroll :: Style
 horizontalScroll = Base.overflowX "auto"
+
+wrappingMaxWidth :: Double -> Double -> Double -> Style
+wrappingMaxWidth cardWidth cardGap containerPadding =
+  Base.maxWidth $
+    "max(" <> minimumWidth <> ", " <> roundedWidth <> ")"
+  where
+    minimumWidth =
+      "min(" <> Base.rem cardWidth
+      <> ", 100% - " <> Base.rem totalPadding <> ")"
+
+    roundedWidth =
+      "round(down, 100% - " <> Base.rem (totalPadding - cardGap)
+      <> ", " <> Base.rem (cardWidth + cardGap) <> ")"
+      <> " - " <> Base.rem cardGap
+
+    totalPadding = containerPadding * 2
