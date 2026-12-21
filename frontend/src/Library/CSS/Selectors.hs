@@ -25,14 +25,18 @@ data PseudoClass
   | Hover
   | Disabled
   | Enabled
+  | OnlyChild 
+  | Has Selector
   deriving (Eq, Show)
 
 pseudoName :: PseudoClass -> MisoString
-pseudoName Focus        = "focus"
-pseudoName FocusVisible = "focus-visible"
-pseudoName Hover        = "hover"
-pseudoName Disabled     = "disabled"
-pseudoName Enabled      = "enabled"
+pseudoName Focus                     = "focus"
+pseudoName FocusVisible              = "focus-visible"
+pseudoName Hover                     = "hover"
+pseudoName Disabled                  = "disabled"
+pseudoName Enabled                   = "enabled"
+pseudoName OnlyChild                 = "only-child"
+pseudoName (Has (Selector selector)) = "has(" <> selector <> ")"
 
 infixl 7 <:
 

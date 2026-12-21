@@ -61,9 +61,15 @@ sheet theme = sheet_
       ]
 
   , classRule PlannerClass
-      [ maxWidth 90
-      , marginAuto 3
+      [ marginAuto 3
       , padding 2
+      ]
+
+  , selectorRule 
+      (classSelector PlannerClass <: Has 
+        (classSelector SessionPanelClass <: OnlyChild)
+      )
+      [ maxWidth 44.25
       ]
 
   , classRule PlannerToolbarClass

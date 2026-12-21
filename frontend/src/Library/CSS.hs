@@ -17,6 +17,7 @@ module Library.CSS
   , VerticalAlignment(..), verticalAlign
   , Justification(..), justifyContent
   , autoFitColumns, horizontalScroll
+  , autoFillColumns
     -- * Spacing and dimensions
   , gap, padding, paddingXY, margin, fontWeight
   , marginAll, marginAuto, maxWidth, fontSize
@@ -229,6 +230,13 @@ autoFitColumns :: Double -> Style
 autoFitColumns minimumWidth =
   Base.gridTemplateColumns $
     "repeat(auto-fit, minmax(min(100%, "
+    <> Base.rem minimumWidth
+    <> "), 1fr))"
+
+autoFillColumns :: Double -> Style
+autoFillColumns minimumWidth =
+  Base.gridTemplateColumns $
+    "repeat(auto-fill, minmax(min(100%, "
     <> Base.rem minimumWidth
     <> "), 1fr))"
 
