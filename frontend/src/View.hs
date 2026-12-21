@@ -96,17 +96,17 @@ planner model = elClass MAIN PlannerClass $
     [ elClassAttr BUTTON SecondaryButtonClass
       [onClick $ ChangePage Today] ["Today"]
     , elClassAttr BUTTON SecondaryButtonClass
-      [onClick AddSession] ["+ Add Session"]
+      [onClick $ Plan AddSession] ["+ Add Session"]
     ]
   , elClass DIV SessionsGridClass sessions
   , elClass DIV ProgrammeActionsClass
     [ elClass DIV ButtonGroupClass
       [ elClassAttr BUTTON SecondaryButtonClass
-        [ onClick CancelAll
+        [ onClick $ Plan CancelAll
         , disabled $ not editing
         ] ["Cancel All"]
       , elClassAttr BUTTON PrimaryButtonClass
-        [ onClick SaveAllPlans
+        [ onClick $ Plan SaveAllPlans
         , disabled $ not dirty
         ] ["Save All"]
       ]
@@ -139,12 +139,12 @@ sessionCard model sessionId label = elClass DIV SessionPanelClass
       ]
     , elClass DIV SessionActionsClass
       [ elClassAttr BUTTON UndoButtonClass
-          [ onClick  $ CancelPlan sessionId
+          [ onClick  $ Plan (CancelPlan sessionId)
           , disabled $ not editing
           , ariaLabel ("Revert changes to session " <> Miso.ms [label])
           ] [undoSVG]
       , elClassAttr BUTTON DeleteButtonClass
-          [ onClick $ DeleteSession sessionId
+          [ onClick $ Plan (DeleteSession sessionId)
           , ariaLabel ("Delete session " <> Miso.ms [label])
           ] [closeSVG]
       ]
@@ -154,27 +154,27 @@ sessionCard model sessionId label = elClass DIV SessionPanelClass
       ( sessionLayout (getExerciseRows sessionId model) rowAttrs )
     ]
   , elClassAttr BUTTON AddExerciseButtonClass
-    [ onClick $ AddExercise sessionId ] ["+ add exercise"]
+    [ onClick $ Plan (AddExercise sessionId) ] ["+ add exercise"]
   ]
   where
     rowAttrs exerciseRowId = ExerciseRowAttrs
       { nameAttrs =
         [ value   $ getExerciseName sessionId exerciseRowId model
-        , onInput $ UpdateExerciseName sessionId exerciseRowId
+        , onInput $ Plan . UpdateExerciseName sessionId exerciseRowId
         ]
       , setsAttrs =
         [ value   $ getExerciseSets sessionId exerciseRowId model
-        , onInput $ UpdateExerciseSets sessionId exerciseRowId
+        , onInput $ Plan . UpdateExerciseSets sessionId exerciseRowId
         ]
       , repsAttrs =
         [ value   $ getExerciseReps sessionId exerciseRowId model
-        , onInput $ UpdateExerciseReps sessionId exerciseRowId
+        , onInput $ Plan . UpdateExerciseReps sessionId exerciseRowId
         ]
       , intensityAttrs =
         [ value   $ getExerciseIntensity sessionId exerciseRowId model
-        , onInput $ UpdateExerciseIntensity sessionId exerciseRowId
+        , onInput $ Plan . UpdateExerciseIntensity sessionId exerciseRowId
         ]
-      , deleteAction = Just (DeleteExercise sessionId exerciseRowId)
+      , deleteAction = Just (Plan (DeleteExercise sessionId exerciseRowId))
       , fieldError = \field ->
           validationMessage <$> getValidationError sessionId exerciseRowId field model
         }

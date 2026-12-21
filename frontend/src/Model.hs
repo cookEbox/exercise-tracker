@@ -7,6 +7,7 @@ module Model
   , SessionId(..)
   , ExerciseRowId(..)
   , Action(..)
+  , PlannerAction(..)
   , Page(..)
   , Day(..)
   , Transition(..)

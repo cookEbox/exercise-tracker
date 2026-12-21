@@ -7,6 +7,7 @@ module Model.Types
   , SessionId(..)
   , ExerciseRowId(..)
   , Action(..)
+  , PlannerAction(..)
   , ValidationError(..)
   , Day(..)
   , Page(..)
@@ -78,9 +79,13 @@ data Preferences = Preferences
   } deriving (Eq, Show)
 
 data Action
-  = ChangePage              Page
-  | ChangeTheme             ThemeId
-  | UpdateExerciseName      SessionId ExerciseRowId String
+  = ChangePage Page
+  | ChangeTheme ThemeId
+  | Plan PlannerAction
+  deriving (Eq, Show)
+
+data PlannerAction
+  = UpdateExerciseName      SessionId ExerciseRowId String
   | UpdateExerciseSets      SessionId ExerciseRowId String
   | UpdateExerciseReps      SessionId ExerciseRowId String
   | UpdateExerciseIntensity SessionId ExerciseRowId String

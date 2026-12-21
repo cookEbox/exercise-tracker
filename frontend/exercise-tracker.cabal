@@ -14,6 +14,7 @@ executable exercise-tracker
     , Model.Draft
     , Model.Queries
     , Model.Transitions
+    , Model.Transitions.Planner
     , Update
     , View
     , Library.CSS
