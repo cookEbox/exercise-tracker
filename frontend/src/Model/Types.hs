@@ -6,6 +6,7 @@ module Model.Types
   , Preferences(..)
   , SessionId(..)
   , ExerciseRowId(..)
+  , SetRowId(..)
   , Action(..)
   , PlannerAction(..)
   , ValidationError(..)
@@ -15,6 +16,10 @@ module Model.Types
   , Progression(..)
   , Exercise(..)
   , ExerciseDraft(..)
+  , LoadType(..)
+  , SetDraft(..)
+  , ExerciseOutcomeDraft(..)
+  , WorkoutDraft(..)
   , ExerciseField(..)
   , ExerciseError(..)
   , Session(..)
@@ -34,6 +39,8 @@ module Model.Types
   , emptySession
   , initialSession
   , initialModel
+  , emptySetDraft
+  , emptyExerciseOutcomeDraft
   , initialProgramme
   , initialPlannerState
   , initialPreferences
@@ -53,6 +60,10 @@ newtype SessionId = SessionId
 
 newtype ExerciseRowId = ExerciseRowId
   { unExerciseRowId :: Int
+  } deriving (Eq, Ord, Show)
+
+newtype SetRowId = SetRowId
+  { unSetRowId :: Int
   } deriving (Eq, Ord, Show)
 
 data Model = Model
@@ -90,6 +101,11 @@ data TrackerAction
   = UpdateTrackerExerciseField ExerciseRowId ExerciseField String
   | AddTrackerExercise 
   | DeleteTrackerExercise ExerciseRowId
+  | UpdateSetReps ExerciseRowId SetRowId String
+  | UpdateSetWeight ExerciseRowId SetRowId String
+  | ChangeSetLoad ExerciseRowId SetRowId LoadType
+  | AddSet ExerciseRowId
+  | DeleteSet ExerciseRowId SetRowId
   deriving (Eq, Show)
 
 data PlannerAction
@@ -155,6 +171,31 @@ data ExerciseDraft = ExerciseDraft
   , progressionDraft :: Maybe Progression
   } deriving (Eq, Show)
 
+data LoadType
+  = BodyWeightLoad
+  | ExternalWeightLoad
+  deriving (Eq, Show)
+
+data SetDraft = SetDraft
+  { setRepsDraft :: String
+  , weightDraft  :: String
+  , loadType     :: LoadType
+  } deriving (Eq, Show)
+
+data ExerciseOutcomeDraft = ExerciseOutcomeDraft
+  { exerciseDraft :: ExerciseDraft
+  , setDrafts     :: Map SetRowId SetDraft
+  , setsEdited    :: Bool
+  } deriving (Eq, Show)
+
+data WorkoutDraft = WorkoutDraft
+  { workoutSessionId   :: SessionId
+  , workoutSessionChar :: Char
+  , prescribedSession  :: Session Exercise
+  , draftSession       :: Session ExerciseOutcomeDraft
+  , nextWorkoutRowId   :: ExerciseRowId
+  } deriving (Eq, Show)
+
 data ExerciseField
   = NameField
   | SetsField
@@ -213,6 +254,20 @@ emptyExerciseDraft = ExerciseDraft
   , progressionDraft = Nothing
   }
 
+emptySetDraft :: SetDraft
+emptySetDraft = SetDraft
+  { setRepsDraft = ""
+  , weightDraft  = ""
+  , loadType     = ExternalWeightLoad
+  }
+
+emptyExerciseOutcomeDraft :: ExerciseOutcomeDraft
+emptyExerciseOutcomeDraft = ExerciseOutcomeDraft
+  { exerciseDraft = emptyExerciseDraft
+  , setDrafts     = Map.empty
+  , setsEdited    = False
+  }
+
 emptySession :: Session exercise
 emptySession = Session Map.empty
 
@@ -231,8 +286,8 @@ data Load = BodyWeight Double | ExternalWeight Double deriving (Eq, Show)
 data SetOutcome = Performed Int Load | Failed Load | NotAttempted deriving (Eq, Show)
 
 data ExerciseOutcome = ExerciseOutcome
-  { prescribed :: Exercise
-  , outcome    :: [SetOutcome]
+  { intended :: Exercise
+  , outcome  :: [SetOutcome]
   } deriving (Eq, Show)
 
 data SessionOutcome = SessionOutcome
@@ -240,13 +295,14 @@ data SessionOutcome = SessionOutcome
   , sessionChar   :: Char
   , datePerformed :: UTCTime
   , dateRecorded  :: UTCTime
+  , prescribed    :: Session Exercise
   , outcome       :: Session ExerciseOutcome
   } deriving (Eq, Show)
 
 data TrackerState = TrackerState
   { currentSession    :: Maybe SessionId
   , sessionHistory    :: [SessionOutcome]
-  , workoutInProgress :: Maybe (Session ExerciseDraft)
+  , workoutInProgress :: Maybe WorkoutDraft
   } deriving (Eq, Show)
 
 initialTrackerState :: TrackerState

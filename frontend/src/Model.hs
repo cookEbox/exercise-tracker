@@ -6,6 +6,7 @@ module Model
   , Preferences(..)
   , SessionId(..)
   , ExerciseRowId(..)
+  , SetRowId(..)
   , Action(..)
   , PlannerAction(..)
   , Page(..)
@@ -17,6 +18,10 @@ module Model
   , ThemeId(..)
   , Session(..)
   , Exercise(..)
+  , LoadType(..)
+  , SetDraft(..)
+  , ExerciseOutcomeDraft(..)
+  , WorkoutDraft(..)
   , TrackerAction(..)
   , initialModel
   , initialProgramme
@@ -39,6 +44,7 @@ module Model
   , getValidationError
   , getSessionIds
   , getTrackerSession
+  , getWorkoutDraft
   ) where
 
 import Library.Transition

@@ -10,6 +10,12 @@ module Model.Draft
   , parseSessionDraft
   , updateExercise
   , updateExerciseField
+  , updateIntendedExercise
+  , renderExerciseOutcomeDraft
+  , updateWorkoutField
+  , automaticSetLimit
+  , nextExerciseRowId
+  , insertExerciseRow
   , addExerciseDraft
   , deleteExerciseDraft
   ) where
@@ -122,19 +128,62 @@ updateExerciseField field input exercise =
     RepsField      -> exercise { repsDraft      = input }
     IntensityField -> exercise { intensityDraft = input }
 
-addExerciseDraft :: Session ExerciseDraft -> Session ExerciseDraft
-addExerciseDraft session = session
-  { exercises = Map.insert newRowId emptyExerciseDraft session.exercises
+updateIntendedExercise
+  :: (ExerciseDraft -> ExerciseDraft)
+  -> ExerciseOutcomeDraft
+  -> ExerciseOutcomeDraft
+updateIntendedExercise f draft = draft
+  { exerciseDraft = f draft.exerciseDraft
   }
+
+-- A mistyped target must not allocate an unbounded number of HTML inputs.
+-- Users can always add further sets manually.
+automaticSetLimit :: Int
+automaticSetLimit = 100
+
+blankSetRows :: Maybe Int -> Map SetRowId SetDraft
+blankSetRows Nothing = Map.empty
+blankSetRows (Just count) = Map.fromDistinctAscList
+  [ (SetRowId n, emptySetDraft) | n <- [1 .. min automaticSetLimit count] ]
+
+renderExerciseOutcomeDraft :: Exercise -> ExerciseOutcomeDraft
+renderExerciseOutcomeDraft exercise = emptyExerciseOutcomeDraft
+  { exerciseDraft = renderExerciseDraft exercise
+  , setDrafts     = blankSetRows exercise.sets
+  }
+
+-- The target controls blank rows only until the first actual set edit.
+updateWorkoutField
+  :: ExerciseField -> String -> ExerciseOutcomeDraft -> ExerciseOutcomeDraft
+updateWorkoutField field input draft
+  | field == SetsField && not draft.setsEdited =
+      updated { setDrafts = either (const Map.empty) blankSetRows (parseCount input) }
+  | otherwise = updated
   where
-    newRowId = case Map.lookupMax session.exercises of
-      Nothing         -> ExerciseRowId 1
-      Just (rowId, _) -> ExerciseRowId (unExerciseRowId rowId + 1)
+    updated = updateIntendedExercise (updateExerciseField field input) draft
+
+nextExerciseRowId :: Session exercise -> ExerciseRowId
+nextExerciseRowId session = case Map.lookupMax session.exercises of
+  Nothing         -> ExerciseRowId 1
+  Just (rowId, _) -> ExerciseRowId (unExerciseRowId rowId + 1)
+
+insertExerciseRow
+  :: ExerciseRowId
+  -> exercise
+  -> Session exercise
+  -> Session exercise
+insertExerciseRow row exercise session = session
+  { exercises = Map.insert row exercise session.exercises
+  }
+
+addExerciseDraft :: Session ExerciseDraft -> Session ExerciseDraft
+addExerciseDraft session =
+  insertExerciseRow (nextExerciseRowId session) emptyExerciseDraft session
 
 deleteExerciseDraft
   :: ExerciseRowId
-  -> Session ExerciseDraft
-  -> Session ExerciseDraft
+  -> Session exercise
+  -> Session exercise
 deleteExerciseDraft row session = session
   { exercises = Map.delete row session.exercises
   }

@@ -9,6 +9,7 @@ import Library.HTML
 data ExerciseClass
   = AppClass
   | DaysExerciseClass
+  | SetLoadClass
   | ButtonGroupClass
   | PrimaryButtonClass
   | SecondaryButtonClass
@@ -34,6 +35,7 @@ data ExerciseClass
 instance CssClass ExerciseClass where
   className AppClass               = "app"
   className DaysExerciseClass      = "days-exercise-class"
+  className SetLoadClass           = "set-load"
   className ButtonGroupClass       = "button-group"
   className PrimaryButtonClass     = "primary-button"
   className SecondaryButtonClass   = "secondary-button"

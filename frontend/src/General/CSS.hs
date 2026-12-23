@@ -108,6 +108,29 @@ sheet theme = sheet_
       , verticalAlign VerticalTop
       ]
 
+    -- Actual sets on Today
+  , classRule SetLoadClass
+      [ display Flex
+      , alignItems Centre
+      , justifyContent JustifyEnd
+      , gap 0.5
+      , paddingXY 0.15 0.5
+      , color theme.accentColour
+      , fontSize 0.875
+      ]
+
+  , selectorRule (classTagSelector SetLoadClass SELECT)
+      [ fontSize 0.875
+      , paddingXY 0.35 0.5
+      , backgroundColor theme.inputBackground
+      , color theme.textColour
+      , borderWidth (px 1)
+      , borderStyle Solid
+      , borderColor theme.inputBorder
+      , borderRadius (CSS.rem 0.6)
+      , cursor Pointer
+      ]
+
     -- Input fields
   , selectorRule (classTagSelector DaysExerciseClass INPUT)
       [ paddingXY 0.5 0.8

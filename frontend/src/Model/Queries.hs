@@ -13,10 +13,11 @@ module Model.Queries
   , getExerciseRows
   , getSessionIds
   , getTrackerSession
+  , getWorkoutDraft
   ) where
 
-import Control.Applicative
 import Data.Map qualified as Map
+import Data.Maybe (fromMaybe)
 
 import Model.Types
 import Model.Draft
@@ -89,10 +90,23 @@ getExerciseRows sessionId model =
 getSessionIds :: Model -> [SessionId]
 getSessionIds model = Map.keys model.planner.workingCopy
 
+getWorkoutDraft :: Model -> Maybe WorkoutDraft
+getWorkoutDraft model = case model.tracker.workoutInProgress of
+  Just draft -> Just draft
+  Nothing -> do
+    sid <- model.tracker.currentSession
+    session <- getSavedSession sid model
+    let sessionLabels = zip (Map.keys model.programme.sessions) ['A'..'Z']
+        sessionChar   = fromMaybe '?' $ lookup sid sessionLabels
+    pure WorkoutDraft
+      { workoutSessionId   = sid
+      , workoutSessionChar = sessionChar
+      , prescribedSession  = session
+      , draftSession       = renderExerciseOutcomeDraft <$> session
+      , nextWorkoutRowId   = nextExerciseRowId session
+      }
+
 getTrackerSession :: Model -> Maybe (Session ExerciseDraft)
-getTrackerSession model = model.tracker.workoutInProgress <|> savedSessionDraft
-  where 
-    savedSessionDraft = do
-        sid     <- model.tracker.currentSession
-        session <- getSavedSession sid model
-        pure $ renderSessionDraft session
+getTrackerSession model = do
+  workout <- getWorkoutDraft model
+  pure $ exerciseDraft <$> workout.draftSession

@@ -11,8 +11,9 @@ import Model hiding (planner)
 import General.CSS (sheet)
 import General.Theme (themeFor, themeLabel)
 import Miso.String (ToMisoString)
-import Data.Maybe (fromMaybe)
 import Model.Types (ExerciseDraft(..))
+import Model.Draft (automaticSetLimit)
+import Model.Validation (parseCount)
 
 data ExerciseRowAttrs model action = ExerciseRowAttrs
   { nameAttrs      :: [InputAttribute model action]
@@ -82,14 +83,10 @@ viewer model = elClass MAIN AppClass
   , display
   ]
   where
-    sessionLabels = zip (Map.keys model.programme.sessions) ['A'..'Z']
-
     display =
-      case (model.tracker.currentSession, getTrackerSession model) of
-        (Just sid, Just session) ->
-          let label = fromMaybe '?' $ lookup sid sessionLabels
-          in trackerSessionCard session label
-        _ -> el P ["Please create and save a session in the Planner."]
+      case getWorkoutDraft model of
+        Just workout -> trackerSessionCard workout.draftSession workout.workoutSessionChar
+        Nothing      -> el P ["Please create and save a session in the Planner."]
 
 planner :: Model -> Miso.View () () Model Action
 planner model = elClass MAIN PlannerClass $
@@ -236,15 +233,80 @@ sessionCard session config = elClass DIV SessionPanelClass
       , fieldError   = config.fieldErrorFor row
       }
 
-trackerSessionConfig :: Char -> SessionCardConfig
-trackerSessionConfig label = SessionCardConfig
+setInputRow
+  :: ExerciseRowId -> Int -> (SetRowId, SetDraft)
+  -> Miso.View () () Model Action
+setInputRow row number (setId, draft) =
+  el TR
+    [ el TD
+        [ elClass LABEL SetLoadClass
+          [ "Load"
+          , dropDownFrom
+              [(ExternalWeightLoad, "Weight (kg)"), (BodyWeightLoad, "Body ± kg")]
+              draft.loadType (Track . ChangeSetLoad row setId)
+          ]
+        ]
+    , elAttr TH [scope RowScope] [txt ("Set " <> show number)]
+    , el TD [elAttr INPUT
+        [ inputType TextInput
+        , size 5
+        , ariaLabel (label <> " reps")
+        , value draft.setRepsDraft
+        , onInput $ Track . UpdateSetReps row setId
+        ] []]
+    , el TD [elAttr INPUT
+        [ inputType TextInput
+        , size 10
+        , ariaLabel (label <> weightLabel)
+        , value draft.weightDraft
+        , onInput $ Track . UpdateSetWeight row setId
+        ] []]
+    , elClass TD ExerciseActionsClass
+        [ elClassAttr BUTTON DeleteButtonClass
+            [ onClick $ Track (DeleteSet row setId)
+            , ariaLabel ("Delete " <> label)
+            ] [binSVG]
+        ]
+    ]
+  where
+    label = "Exercise " <> Miso.ms (unExerciseRowId row) <> " set " <> Miso.ms number
+    weightLabel = case draft.loadType of
+      ExternalWeightLoad -> " weight in kilograms"
+      BodyWeightLoad     -> " added or assisted weight in kilograms"
+
+trackerSetRows
+  :: ExerciseRowId -> ExerciseOutcomeDraft -> [Miso.View () () Model Action]
+trackerSetRows row draft =
+  zipWith (setInputRow row) [1..] (Map.toAscList draft.setDrafts) <> [addButton]
+  where
+    addButton = el TR
+      [ el TD
+        [ elClassAttr BUTTON AddExerciseButtonClass
+            [ onClick $ Track (AddSet row)
+            , ariaLabel ("Add set to exercise " <> Miso.ms (unExerciseRowId row))
+            ] ["+ Add set"]
+        ]
+      ]
+
+trackerSessionConfig :: Session ExerciseOutcomeDraft -> Char -> SessionCardConfig
+trackerSessionConfig session label = SessionCardConfig
   { header         = trackerSessionHeader label
   , updateField    = \row field -> Track . UpdateTrackerExerciseField row field
   , addExercise    = Track AddTrackerExercise
   , deleteExercise = Track . DeleteTrackerExercise
-  , additionalRows = \_ _ -> []
-  , fieldErrorFor  = \_ _ -> Nothing
+  , additionalRows = \row _ ->
+      maybe [] (trackerSetRows row) (Map.lookup row session.exercises)
+  , fieldErrorFor  = setWarning
   }
+  where
+    setWarning :: ExerciseRowId -> ExerciseField -> Maybe String
+    setWarning row SetsField = do
+      draft <- Map.lookup row session.exercises
+      case parseCount draft.exerciseDraft.setsDraft of
+        Right (Just count) | not draft.setsEdited && count > automaticSetLimit ->
+          Just $ "Only " <> show automaticSetLimit <> " rows created. Use + Add set for more."
+        _ -> Nothing
+    setWarning _ _ = Nothing
 
 trackerSessionHeader :: Char -> Miso.View () () Model Action
 trackerSessionHeader label =
@@ -254,8 +316,12 @@ trackerSessionHeader label =
       ]
     ]
 
-trackerSessionCard :: Session ExerciseDraft -> Char -> Miso.View () () Model Action
-trackerSessionCard session label = sessionCard session (trackerSessionConfig label)
+trackerSessionCard
+  :: Session ExerciseOutcomeDraft
+  -> Char
+  -> Miso.View () () Model Action
+trackerSessionCard session label =
+  sessionCard (exerciseDraft <$> session) (trackerSessionConfig session label)
 
 validationMessage :: ValidationError -> String
 validationMessage InvalidNumber  = "Please enter a valid number."
