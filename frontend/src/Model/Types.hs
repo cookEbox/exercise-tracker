@@ -27,6 +27,7 @@ module Model.Types
   , SetOutcome(..)
   , ExerciseOutcome(..)
   , SessionOutcome(..)
+  , TrackerAction(..)
   , defaultSessionId
   , emptyExercise
   , emptyExerciseDraft
@@ -82,17 +83,21 @@ data Action
   = ChangePage Page
   | ChangeTheme ThemeId
   | Plan PlannerAction
+  | Track TrackerAction
+  deriving (Eq, Show)
+
+data TrackerAction 
+  = UpdateTrackerExerciseField ExerciseRowId ExerciseField String
+  | AddTrackerExercise 
+  | DeleteTrackerExercise ExerciseRowId
   deriving (Eq, Show)
 
 data PlannerAction
-  = UpdateExerciseName      SessionId ExerciseRowId String
-  | UpdateExerciseSets      SessionId ExerciseRowId String
-  | UpdateExerciseReps      SessionId ExerciseRowId String
-  | UpdateExerciseIntensity SessionId ExerciseRowId String
-  | CancelPlan              SessionId
-  | AddExercise             SessionId
-  | DeleteExercise          SessionId ExerciseRowId
-  | DeleteSession           SessionId
+  = UpdateExerciseField SessionId ExerciseRowId ExerciseField String
+  | CancelPlan          SessionId
+  | AddExercise         SessionId
+  | DeleteExercise      SessionId ExerciseRowId
+  | DeleteSession       SessionId
   | AddSession
   | SaveAllPlans
   | CancelAll
@@ -239,15 +244,16 @@ data SessionOutcome = SessionOutcome
   } deriving (Eq, Show)
 
 data TrackerState = TrackerState
-  { currentSession :: Maybe SessionId
-  , sessionHistory :: [SessionOutcome]
-  -- , workoutInProgress
+  { currentSession    :: Maybe SessionId
+  , sessionHistory    :: [SessionOutcome]
+  , workoutInProgress :: Maybe (Session ExerciseDraft)
   } deriving (Eq, Show)
 
 initialTrackerState :: TrackerState
 initialTrackerState = TrackerState
-  { currentSession = Nothing
-  , sessionHistory = []
+  { currentSession    = Nothing
+  , sessionHistory    = []
+  , workoutInProgress = Nothing
   }
 
 initialProgramme :: Programme

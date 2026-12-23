@@ -8,6 +8,10 @@ module Model.Draft
   , renderSessionDraft
   , renderProgrammeDraft
   , parseSessionDraft
+  , updateExercise
+  , updateExerciseField
+  , addExerciseDraft
+  , deleteExerciseDraft
   ) where
 
 import Data.Char (isSpace)
@@ -96,3 +100,41 @@ parseSessionDraft sessionId session =
     parseRow exerciseRowId draft =
       first (fmap $ SessionError sessionId exerciseRowId)
             (parseExerciseDraft draft)
+
+updateExercise
+  :: (exercise -> exercise)
+  -> ExerciseRowId
+  -> Session exercise
+  -> Session exercise
+updateExercise f exerciseRowId session = session
+  { exercises = Map.adjust f exerciseRowId session.exercises
+  }
+
+updateExerciseField
+  :: ExerciseField
+  -> String
+  -> ExerciseDraft
+  -> ExerciseDraft
+updateExerciseField field input exercise =
+  case field of
+    NameField      -> exercise { nameDraft      = input }
+    SetsField      -> exercise { setsDraft      = input }
+    RepsField      -> exercise { repsDraft      = input }
+    IntensityField -> exercise { intensityDraft = input }
+
+addExerciseDraft :: Session ExerciseDraft -> Session ExerciseDraft
+addExerciseDraft session = session
+  { exercises = Map.insert newRowId emptyExerciseDraft session.exercises
+  }
+  where
+    newRowId = case Map.lookupMax session.exercises of
+      Nothing         -> ExerciseRowId 1
+      Just (rowId, _) -> ExerciseRowId (unExerciseRowId rowId + 1)
+
+deleteExerciseDraft
+  :: ExerciseRowId
+  -> Session ExerciseDraft
+  -> Session ExerciseDraft
+deleteExerciseDraft row session = session
+  { exercises = Map.delete row session.exercises
+  }

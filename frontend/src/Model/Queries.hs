@@ -12,8 +12,10 @@ module Model.Queries
   , canRevertProgramme
   , getExerciseRows
   , getSessionIds
+  , getTrackerSession
   ) where
 
+import Control.Applicative
 import Data.Map qualified as Map
 
 import Model.Types
@@ -86,3 +88,11 @@ getExerciseRows sessionId model =
 
 getSessionIds :: Model -> [SessionId]
 getSessionIds model = Map.keys model.planner.workingCopy
+
+getTrackerSession :: Model -> Maybe (Session ExerciseDraft)
+getTrackerSession model = model.tracker.workoutInProgress <|> savedSessionDraft
+  where 
+    savedSessionDraft = do
+        sid     <- model.tracker.currentSession
+        session <- getSavedSession sid model
+        pure $ renderSessionDraft session

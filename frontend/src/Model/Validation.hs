@@ -6,6 +6,7 @@ module Model.Validation
   , clearSessionValidationErrors
   , clearExerciseValidationErrors
   , parseIntensity
+  , validateExerciseField
   ) where
 
 import Data.Char (isSpace)
@@ -98,3 +99,14 @@ parseIntensity input
           | isNaN n      -> Left InvalidNumber
           | isInfinite n -> Left OutOfRange
           | otherwise    -> Right (Just n)
+
+validateExerciseField
+  :: ExerciseField
+  -> String
+  -> Either ValidationError ()
+validateExerciseField field input =
+  case field of
+    NameField      -> Right ()
+    SetsField      -> () <$ parseCount input
+    RepsField      -> () <$ parseCount input
+    IntensityField -> () <$ parseIntensity input

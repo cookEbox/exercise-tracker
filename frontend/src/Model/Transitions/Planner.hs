@@ -1,6 +1,9 @@
-module Model.Transitions.Planner (stepPlanner) where
+module Model.Transitions.Planner 
+  ( stepPlanner
+  ) where
 
 import Data.Map qualified as Map
+import Data.Maybe (listToMaybe)
 
 import Library.Logging
 import Library.Transition
@@ -21,44 +24,29 @@ updateExerciseDraft f sessionId exerciseRowId model = model
       }
   }
   where
-    updateSession session = session
-      { exercises = Map.adjust f exerciseRowId session.exercises
-      }
+    updateSession = updateExercise f exerciseRowId
 
-updateExerciseName :: String -> SessionId -> ExerciseRowId -> Model -> Model
-updateExerciseName newName = updateExerciseDraft updateName
-  where
-    updateName exercise = exercise { nameDraft = newName }
-
-updateExerciseSets :: String -> SessionId -> ExerciseRowId -> Model -> Model
-updateExerciseSets newSets sessionId exerciseRowId model =
+updatePlannerExerciseField
+  :: SessionId
+  -> ExerciseRowId
+  -> ExerciseField
+  -> String
+  -> Model
+  -> Model
+updatePlannerExerciseField sessionId exerciseRowId field input model =
   case getExercise sessionId exerciseRowId model of
     Nothing -> model
-    Just _ -> refreshValidationError sessionId exerciseRowId SetsField
-      (parseCount newSets) updatedModel
+    Just _ -> case field of
+      NameField -> updatedModel
+      _ -> refreshValidationError sessionId exerciseRowId field
+        (validateExerciseField field input) updatedModel
   where
-    updatedModel = updateExerciseDraft updateSets sessionId exerciseRowId model
-    updateSets exercise = exercise { setsDraft = newSets }
-
-updateExerciseReps :: String -> SessionId -> ExerciseRowId -> Model -> Model
-updateExerciseReps newReps sessionId exerciseRowId model =
-  case getExercise sessionId exerciseRowId model of
-    Nothing -> model
-    Just _ -> refreshValidationError sessionId exerciseRowId RepsField
-      (parseCount newReps) updatedModel
-  where
-    updatedModel = updateExerciseDraft updateReps sessionId exerciseRowId model
-    updateReps exercise = exercise { repsDraft = newReps }
-
-updateExerciseIntensity :: String -> SessionId -> ExerciseRowId -> Model -> Model
-updateExerciseIntensity newIntense sessionId exerciseRowId model =
-  case getExercise sessionId exerciseRowId model of
-    Nothing -> model
-    Just _ -> refreshValidationError sessionId exerciseRowId IntensityField
-      (parseIntensity newIntense) updatedModel
-  where
-    updatedModel = updateExerciseDraft updateIntensity sessionId exerciseRowId model
-    updateIntensity exercise = exercise { intensityDraft = newIntense }
+    updatedModel =
+      updateExerciseDraft
+        (updateExerciseField field input)
+        sessionId
+        exerciseRowId
+        model
 
 cancelPlan :: SessionId -> Model -> Model
 cancelPlan sessionId model = clearSessionValidationErrors sessionId $
@@ -78,29 +66,20 @@ cancelPlan sessionId model = clearSessionValidationErrors sessionId $
 addExercise :: SessionId -> Model -> Model
 addExercise sessionId model = model
   { planner = model.planner
-      { workingCopy = Map.adjust addToSession sessionId model.planner.workingCopy
+      { workingCopy = Map.adjust addExerciseDraft sessionId model.planner.workingCopy
       }
   }
-  where
-    addToSession currentSession = currentSession
-      { exercises = Map.insert newSessionKey emptyExerciseDraft currentSession.exercises
-      }
-      where
-        newSessionKey = case Map.lookupMax currentSession.exercises of
-          Nothing        -> ExerciseRowId 1
-          Just (rowId, _) -> ExerciseRowId (unExerciseRowId rowId + 1)
 
 deleteExercise :: SessionId -> ExerciseRowId -> Model -> Model
-deleteExercise sessionId exerciseRowId model
-  = clearExerciseValidationErrors sessionId exerciseRowId $
+deleteExercise sessionId exerciseRowId model =
+  clearExerciseValidationErrors sessionId exerciseRowId $
     model
       { planner = model.planner
-          { workingCopy = Map.adjust deleteFromSession sessionId model.planner.workingCopy
+          { workingCopy = Map.adjust
+              (deleteExerciseDraft exerciseRowId)
+              sessionId
+              model.planner.workingCopy
           }
-      }
-  where
-    deleteFromSession session = session
-      { exercises = Map.delete exerciseRowId session.exercises
       }
 
 addSession :: Model -> Model
@@ -126,13 +105,23 @@ saveAllPlans model =
               (SessionSaveRejected Debug <$> allErrors)
     True -> Transition (commitSessions successes) (SessionSaved Info <$> Map.keys successes)
   where
+    hasExercises :: Session Exercise -> Bool
+    hasExercises session  = not $ Map.null session.exercises
     (errors, successes) = Map.mapEitherWithKey parseSessionDraft model.planner.workingCopy
-    allErrors = concat $ Map.elems errors
+    allErrors           = concat $ Map.elems errors
     commitSessions sessions =
       let savedSessions = Map.map normaliseSession sessions
+          newSessionSequence  = Map.keys $ Map.filter hasExercises savedSessions
       in model
         { programme = model.programme
             { sessions = savedSessions
+            , sessionSequence = newSessionSequence
+            } 
+        , tracker = model.tracker
+            { currentSession = 
+                case model.tracker.currentSession of
+                  Just sid | sid `elem` newSessionSequence -> Just sid
+                  _                                        -> listToMaybe newSessionSequence
             }
         , planner = model.planner
             { workingCopy = renderProgrammeDraft savedSessions
@@ -159,17 +148,15 @@ deleteSession sessionId model =
 stepPlanner :: PlannerAction -> Model -> Transition Model [ApplicationEvent]
 stepPlanner action model =
   case action of
-    UpdateExerciseName sid row input      -> edit $ updateExerciseName input sid row
-    UpdateExerciseSets sid row input      -> edit $ updateExerciseSets input sid row
-    UpdateExerciseReps sid row input      -> edit $ updateExerciseReps input sid row
-    UpdateExerciseIntensity sid row input -> edit $ updateExerciseIntensity input sid row
-    AddExercise sid                       -> edit $ addExercise sid
-    DeleteExercise sid row                -> edit $ deleteExercise sid row
-    AddSession                            -> edit addSession
-    DeleteSession sid                     -> edit $ deleteSession sid
-    CancelPlan sid                        -> edit $ cancelPlan sid
-    CancelAll                             -> edit cancelAll
-    SaveAllPlans                          -> saveAllPlans model
+    UpdateExerciseField sid row field input ->
+      edit $ updatePlannerExerciseField sid row field input
+    AddExercise sid                         -> edit $ addExercise sid
+    DeleteExercise sid row                  -> edit $ deleteExercise sid row
+    AddSession                              -> edit addSession
+    DeleteSession sid                       -> edit $ deleteSession sid
+    CancelPlan sid                          -> edit $ cancelPlan sid
+    CancelAll                               -> edit cancelAll
+    SaveAllPlans                            -> saveAllPlans model
   where
     edit :: (Model -> Model) -> Transition Model [ApplicationEvent]
     edit f = withoutEvents (f model)

@@ -1,5 +1,7 @@
 module View (view) where
 
+import Data.Map qualified as Map
+
 import Miso qualified
 
 import General.Elements
@@ -9,6 +11,8 @@ import Model hiding (planner)
 import General.CSS (sheet)
 import General.Theme (themeFor, themeLabel)
 import Miso.String (ToMisoString)
+import Data.Maybe (fromMaybe)
+import Model.Types (ExerciseDraft(..))
 
 data ExerciseRowAttrs model action = ExerciseRowAttrs
   { nameAttrs      :: [InputAttribute model action]
@@ -52,10 +56,9 @@ exerciseRow exerciseRowId rowAttrs =
           ]
 
 sessionLayout
-  :: [ExerciseRowId]
-  -> (ExerciseRowId -> ExerciseRowAttrs model action)
+  :: [Miso.View context props model action]
   -> [Miso.View context props model action]
-sessionLayout rows rowAttrs =
+sessionLayout rows =
   [ el THEAD
     [ el TR
       [ elAttr TH [scope ColumnScope] ["Exercise"]
@@ -68,26 +71,25 @@ sessionLayout rows rowAttrs =
         ] []
       ]
     ]
-  , el TBODY
-    [ exerciseRow exerciseRowId (rowAttrs exerciseRowId)
-    | exerciseRowId <- rows
-    ]
+  , el TBODY rows
   ]
 
-viewer :: Day -> Model -> Miso.View () () Model Action
-viewer day _ = elClass MAIN AppClass
+viewer :: Model -> Miso.View () () Model Action
+viewer model = elClass MAIN AppClass
   [ el H1 ["Exercise Tracker"]
-  , el P [txt $ "It is " <> show day.day <> " Yay!"]
   , elClassAttr BUTTON SecondaryButtonClass
-      [onClick $ ChangePage (Planner)] ["Planner"]
-  , elClass TABLE DaysExerciseClass (sessionLayout [] emptyExerciseRowAttrs)
+      [onClick $ ChangePage Planner] ["Planner"]
+  , display
   ]
   where
-    emptyExerciseRowAttrs
-      = const
-      . ExerciseRowAttrs [] [] [] [] Nothing
-      $ const Nothing
+    sessionLabels = zip (Map.keys model.programme.sessions) ['A'..'Z']
 
+    display =
+      case (model.tracker.currentSession, getTrackerSession model) of
+        (Just sid, Just session) ->
+          let label = fromMaybe '?' $ lookup sid sessionLabels
+          in trackerSessionCard session label
+        _ -> el P ["Please create and save a session in the Planner."]
 
 planner :: Model -> Miso.View () () Model Action
 planner model = elClass MAIN PlannerClass $
@@ -115,20 +117,28 @@ planner model = elClass MAIN PlannerClass $
   where
     sessionIds = getSessionIds model
     sessions =
-      [ sessionCard model sessionId label
+      [ plannerSessionCard model sessionId label
       | (sessionId, label) <- zip sessionIds ['A' .. 'Z']
       ]
     dirty   = hasProgrammeChanges model
     editing = canRevertProgramme model
 
+data SessionCardConfig = SessionCardConfig
+  { header         :: Miso.View () () Model Action
+  , updateField    :: ExerciseRowId -> ExerciseField -> String -> Action
+  , addExercise    :: Action
+  , deleteExercise :: ExerciseRowId -> Action
+  , additionalRows :: ExerciseRowId -> ExerciseDraft -> [Miso.View () () Model Action]
+  , fieldErrorFor  :: ExerciseRowId -> ExerciseField -> Maybe String
+  }
 
-sessionCard
+plannerSessionHeader
   :: Model
   -> SessionId
   -> Char
   -> Miso.View () () Model Action
-sessionCard model sessionId label = elClass DIV SessionPanelClass
-  [ elClass DIV SessionHeaderClass
+plannerSessionHeader model sessionId label =
+  elClass DIV SessionHeaderClass
     [ elClass DIV SessionHeadingClass
       [ el H2 [txt ("Session " <> [label])]
       , elClass P statusClass
@@ -149,40 +159,103 @@ sessionCard model sessionId label = elClass DIV SessionPanelClass
           ] [closeSVG]
       ]
     ]
-  , elClass DIV SessionTableClass
-    [ elClass TABLE DaysExerciseClass
-      ( sessionLayout (getExerciseRows sessionId model) rowAttrs )
-    ]
-  , elClassAttr BUTTON AddExerciseButtonClass
-    [ onClick $ Plan (AddExercise sessionId) ] ["+ add exercise"]
-  ]
   where
-    rowAttrs exerciseRowId = ExerciseRowAttrs
-      { nameAttrs =
-        [ value   $ getExerciseName sessionId exerciseRowId model
-        , onInput $ Plan . UpdateExerciseName sessionId exerciseRowId
-        ]
-      , setsAttrs =
-        [ value   $ getExerciseSets sessionId exerciseRowId model
-        , onInput $ Plan . UpdateExerciseSets sessionId exerciseRowId
-        ]
-      , repsAttrs =
-        [ value   $ getExerciseReps sessionId exerciseRowId model
-        , onInput $ Plan . UpdateExerciseReps sessionId exerciseRowId
-        ]
-      , intensityAttrs =
-        [ value   $ getExerciseIntensity sessionId exerciseRowId model
-        , onInput $ Plan . UpdateExerciseIntensity sessionId exerciseRowId
-        ]
-      , deleteAction = Just (Plan (DeleteExercise sessionId exerciseRowId))
-      , fieldError = \field ->
-          validationMessage <$> getValidationError sessionId exerciseRowId field model
-        }
     dirty   = hasUnsavedChanges model sessionId
     editing = canRevertSession model sessionId
     statusClass
       | dirty     = UnsavedStatusClass
       | otherwise = SavedStatusClass
+
+plannerSessionConfig
+  :: Model
+  -> SessionId
+  -> Char
+  -> SessionCardConfig
+plannerSessionConfig model sessionId label = SessionCardConfig
+  { header         = plannerSessionHeader model sessionId label
+  , updateField    = \row field -> Plan . UpdateExerciseField sessionId row field
+  , addExercise    = Plan (AddExercise sessionId)
+  , deleteExercise = Plan . DeleteExercise sessionId
+  , additionalRows = \_ _ -> []
+  -- , additionalRows = \_ _ -> [ el TR [el TD ["Test additional row"]]]
+  , fieldErrorFor  = \row field ->
+      validationMessage <$> getValidationError sessionId row field model
+  }
+
+plannerSessionCard
+  :: Model
+  -> SessionId
+  -> Char
+  -> Miso.View () () Model Action
+plannerSessionCard model sessionId label =
+  case getSession sessionId model of
+    Nothing      -> el P ["Session unavailable"]
+    Just session -> sessionCard session config
+  where
+    config = plannerSessionConfig model sessionId label
+
+sessionCard
+  :: Session ExerciseDraft
+  -> SessionCardConfig
+  -> Miso.View () () Model Action
+sessionCard session config = elClass DIV SessionPanelClass
+  [ config.header
+  , elClass DIV SessionTableClass
+    [ elClass TABLE DaysExerciseClass (sessionLayout rows)
+    ]
+  , elClassAttr BUTTON AddExerciseButtonClass
+    [onClick config.addExercise] ["+ add exercise"]
+  ]
+  where
+    rows = concat
+      [ exerciseRow row (rowAttrs row exercise) : config.additionalRows row exercise
+      | (row, exercise) <- Map.toAscList session.exercises
+      ]
+    rowAttrs
+      :: ExerciseRowId
+      -> ExerciseDraft
+      -> ExerciseRowAttrs Model Action
+    rowAttrs row exercise = ExerciseRowAttrs
+      { nameAttrs =
+        [ value exercise.nameDraft
+        , onInput $ config.updateField row NameField
+        ]
+      , setsAttrs =
+        [ value exercise.setsDraft
+        , onInput $ config.updateField row SetsField
+        ]
+      , repsAttrs =
+        [ value exercise.repsDraft
+        , onInput $ config.updateField row RepsField
+        ]
+      , intensityAttrs =
+        [ value exercise.intensityDraft
+        , onInput $ config.updateField row IntensityField
+        ]
+      , deleteAction = Just (config.deleteExercise row)
+      , fieldError   = config.fieldErrorFor row
+      }
+
+trackerSessionConfig :: Char -> SessionCardConfig
+trackerSessionConfig label = SessionCardConfig
+  { header         = trackerSessionHeader label
+  , updateField    = \row field -> Track . UpdateTrackerExerciseField row field
+  , addExercise    = Track AddTrackerExercise
+  , deleteExercise = Track . DeleteTrackerExercise
+  , additionalRows = \_ _ -> []
+  , fieldErrorFor  = \_ _ -> Nothing
+  }
+
+trackerSessionHeader :: Char -> Miso.View () () Model Action
+trackerSessionHeader label =
+  elClass DIV SessionHeaderClass
+    [ elClass DIV SessionHeadingClass
+      [ el H2 [txt ("Session " <> [label])]
+      ]
+    ]
+
+trackerSessionCard :: Session ExerciseDraft -> Char -> Miso.View () () Model Action
+trackerSessionCard session label = sessionCard session (trackerSessionConfig label)
 
 validationMessage :: ValidationError -> String
 validationMessage InvalidNumber  = "Please enter a valid number."
@@ -206,6 +279,6 @@ view model = withStyleSheet (sheet $ themeFor model.preferences.selectedTheme) $
       ]
     , case model.currentView of
         Planner -> planner model
-        Today   -> viewer model.today model
-        Page d  -> viewer d model
+        Today   -> viewer model
+        Page _  -> viewer model
     ]

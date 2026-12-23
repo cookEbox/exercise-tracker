@@ -15,6 +15,9 @@ module Model
   , ValidationError(..)
   , ExerciseField(..)
   , ThemeId(..)
+  , Session(..)
+  , Exercise(..)
+  , TrackerAction(..)
   , initialModel
   , initialProgramme
   , initialPlannerState
@@ -35,6 +38,7 @@ module Model
   , getExerciseRows
   , getValidationError
   , getSessionIds
+  , getTrackerSession
   ) where
 
 import Library.Transition
